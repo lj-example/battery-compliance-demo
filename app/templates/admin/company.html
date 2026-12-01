@@ -6,14 +6,16 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="grid">
         <div>
-            <label for="name">公司名称</label>
-            <input id="name" name="name" type="text" value="{{ company.name }}" required>
+            <label for="name_zh">公司名称（中文）</label>
+            <input id="name_zh" name="name_zh" type="text" value="{{ company.name.zh }}">
         </div>
         <div>
-            <label for="brand_name">品牌名称</label>
-            <input id="brand_name" name="brand_name" type="text" value="{{ company.brand_name }}">
+            <label for="name">公司名称（English）</label>
+            <input id="name" name="name" type="text" value="{{ company.name.en }}" required>
         </div>
     </div>
+    <label for="brand_name">品牌名称</label>
+    <input id="brand_name" name="brand_name" type="text" value="{{ company.brand_name }}">
     <div class="grid">
         <div>
             <label for="address_zh">地址（中文）</label>

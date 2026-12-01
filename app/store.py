@@ -38,7 +38,8 @@ class Store:
         data = _read_json(path)
         data["address"] = _bilingual(data.get("address"))
         data["footer_logo_alt"] = _bilingual(data.get("footer_logo_alt"))
-        for key in ("name", "brand_name", "website", "email", "logo", "brand_logo", "footer_logo", "collection_pdf"):
+        data["name"] = _company_name(data.get("name"))
+        for key in ("brand_name", "website", "email", "logo", "brand_logo", "footer_logo", "collection_pdf"):
             data[key] = str(data.get(key) or "")
         return data
 
@@ -179,16 +180,24 @@ class Store:
         data["model"] = str(data.get("model") or "")
         data["iec_designation"] = str(data.get("iec_designation") or "")
         data["rated_capacity"] = str(data.get("rated_capacity") or "")
+        data["nominal_voltage"] = str(data.get("nominal_voltage") or "")
+        data["rated_energy"] = str(data.get("rated_energy") or "")
         data["weight"] = str(data.get("weight") or "")
+        data["dimensions"] = str(data.get("dimensions") or "")
+        data["category_suggested"] = bool(data.get("category_suggested", False))
         for key in (
+            "name",
+            "brand",
             "category",
             "place_of_origin",
+            "appearance",
             "electrochemical_system",
             "hazardous_substances",
             "extinguishing_agents",
             "key_raw_materials",
         ):
             data[key] = _bilingual(data.get(key))
+        data["test_reports"] = _report_lines(data.get("test_reports"))
         data["image"] = str(data.get("image") or "")
         data["doc_pdf"] = str(data.get("doc_pdf") or "")
         ids = []
@@ -198,6 +207,24 @@ class Store:
                 ids.append(text)
         data["certification_ids"] = ids
         return data
+
+
+def _company_name(value) -> dict:
+    if isinstance(value, dict):
+        return _bilingual(value)
+    text = str(value or "")
+    return {"en": text, "zh": text}
+
+
+def _report_lines(value) -> list[str]:
+    if isinstance(value, str):
+        value = value.splitlines()
+    lines: list[str] = []
+    for item in value or []:
+        text = str(item).strip()
+        if text and text not in lines:
+            lines.append(text)
+    return lines
 
 
 def _bilingual(value) -> dict:

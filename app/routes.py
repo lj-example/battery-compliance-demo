@@ -12,7 +12,7 @@ from app.build import build_site
 from app.qr_codes import product_url, qr_png, qr_svg
 from app.security import AdminRequired, csrf_ok, ensure_csrf, login_ok, redirect, require_admin
 from app.store import Store
-from app.text import FormError, clean_email, clean_slug, clean_sort_order, clean_text, clean_url
+from app.text import FormError, clean_email, clean_lines, clean_slug, clean_sort_order, clean_text, clean_url
 from app.uploads import checked, has_upload, read_image, read_pdf
 
 admin_router = APIRouter(prefix="/admin")
@@ -65,7 +65,7 @@ def _store(request: Request) -> Store:
 def _blank_company() -> dict:
     blank = {"en": "", "zh": ""}
     return {
-        "name": "",
+        "name": {"en": "", "zh": ""},
         "brand_name": "",
         "address": dict(blank),
         "website": "",
@@ -169,7 +169,10 @@ async def company_save(request: Request):
     data = _blank_company()
     data.update(
         {
-            "name": clean_text(form.get("name"), 200),
+            "name": {
+                "en": clean_text(form.get("name"), 200),
+                "zh": clean_text(form.get("name_zh"), 200),
+            },
             "brand_name": clean_text(form.get("brand_name"), 200),
             "address": {"en": clean_text(form.get("address_en"), 500), "zh": clean_text(form.get("address_zh"), 500)},
             "website": clean_text(form.get("website"), 300),
@@ -184,7 +187,7 @@ async def company_save(request: Request):
         data[key] = current.get(key) or ""
     uploads = _Uploads(store)
     try:
-        if not data["name"]:
+        if not data["name"]["en"]:
             raise FormError("请填写公司名称")
         data["website"] = clean_url(form.get("website"))
         data["email"] = clean_email(form.get("email"))
@@ -526,15 +529,23 @@ async def _save_product(request: Request, slug: str | None):
             "published": values["published"],
             "is_example": False,
             "category": _pair(values["category_en"], values["category_zh"]),
+            "category_suggested": values["category_suggested"],
+            "name": _pair(values["name_en"], values["name_zh"]),
+            "brand": _pair(values["brand_en"], values["brand_zh"]),
             "model": values["model"],
             "iec_designation": values["iec_designation"],
             "place_of_origin": _pair(values["origin_en"], values["origin_zh"]),
+            "nominal_voltage": values["nominal_voltage"],
             "rated_capacity": values["rated_capacity"],
+            "rated_energy": values["rated_energy"],
             "weight": values["weight"],
+            "dimensions": values["dimensions"],
+            "appearance": _pair(values["appearance_en"], values["appearance_zh"]),
             "electrochemical_system": _pair(values["chemistry_en"], values["chemistry_zh"]),
             "hazardous_substances": _pair(values["hazard_en"], values["hazard_zh"]),
             "extinguishing_agents": _pair(values["extinguisher_en"], values["extinguisher_zh"]),
             "key_raw_materials": _pair(values["materials_en"], values["materials_zh"]),
+            "test_reports": clean_lines(values["test_reports"]),
             "image": image,
             "doc_pdf": doc_pdf,
             "certification_ids": selected,
@@ -558,12 +569,22 @@ def _product_values(product: dict | None) -> dict:
             "published": True,
             "category_en": "",
             "category_zh": "",
+            "category_suggested": False,
+            "name_en": "",
+            "name_zh": "",
+            "brand_en": "",
+            "brand_zh": "",
             "model": "",
             "iec_designation": "",
             "origin_en": "",
             "origin_zh": "",
+            "nominal_voltage": "",
             "rated_capacity": "",
+            "rated_energy": "",
             "weight": "",
+            "dimensions": "",
+            "appearance_en": "",
+            "appearance_zh": "",
             "chemistry_en": "",
             "chemistry_zh": "",
             "hazard_en": "",
@@ -572,18 +593,29 @@ def _product_values(product: dict | None) -> dict:
             "extinguisher_zh": "",
             "materials_en": "",
             "materials_zh": "",
+            "test_reports": "",
         }
     return {
         "slug": product["slug"],
         "published": bool(product["published"]),
         "category_en": product["category"]["en"],
         "category_zh": product["category"]["zh"],
+        "category_suggested": bool(product.get("category_suggested")),
+        "name_en": product["name"]["en"],
+        "name_zh": product["name"]["zh"],
+        "brand_en": product["brand"]["en"],
+        "brand_zh": product["brand"]["zh"],
         "model": product["model"],
         "iec_designation": product["iec_designation"],
         "origin_en": product["place_of_origin"]["en"],
         "origin_zh": product["place_of_origin"]["zh"],
+        "nominal_voltage": product["nominal_voltage"],
         "rated_capacity": product["rated_capacity"],
+        "rated_energy": product["rated_energy"],
         "weight": product["weight"],
+        "dimensions": product["dimensions"],
+        "appearance_en": product["appearance"]["en"],
+        "appearance_zh": product["appearance"]["zh"],
         "chemistry_en": product["electrochemical_system"]["en"],
         "chemistry_zh": product["electrochemical_system"]["zh"],
         "hazard_en": product["hazardous_substances"]["en"],
@@ -592,6 +624,7 @@ def _product_values(product: dict | None) -> dict:
         "extinguisher_zh": product["extinguishing_agents"]["zh"],
         "materials_en": product["key_raw_materials"]["en"],
         "materials_zh": product["key_raw_materials"]["zh"],
+        "test_reports": "\n".join(product.get("test_reports") or []),
     }
 
 
@@ -604,12 +637,22 @@ def _product_values_from_form(form, current: dict | None) -> dict:
             "published": checked(form, "published"),
             "category_en": clean_text(form.get("category_en"), 200),
             "category_zh": clean_text(form.get("category_zh"), 200),
+            "category_suggested": checked(form, "category_suggested"),
+            "name_en": clean_text(form.get("name_en"), 200),
+            "name_zh": clean_text(form.get("name_zh"), 200),
+            "brand_en": clean_text(form.get("brand_en"), 200),
+            "brand_zh": clean_text(form.get("brand_zh"), 200),
             "model": clean_text(form.get("model"), 200),
             "iec_designation": clean_text(form.get("iec_designation"), 120),
             "origin_en": clean_text(form.get("origin_en"), 500),
             "origin_zh": clean_text(form.get("origin_zh"), 500),
-            "rated_capacity": clean_text(form.get("rated_capacity"), 200),
+            "nominal_voltage": clean_text(form.get("nominal_voltage"), 80),
+            "rated_capacity": clean_text(form.get("rated_capacity"), 80),
+            "rated_energy": clean_text(form.get("rated_energy"), 80),
             "weight": clean_text(form.get("weight"), 80),
+            "dimensions": clean_text(form.get("dimensions"), 120),
+            "appearance_en": clean_text(form.get("appearance_en"), 200),
+            "appearance_zh": clean_text(form.get("appearance_zh"), 200),
             "chemistry_en": clean_text(form.get("chemistry_en"), 2000),
             "chemistry_zh": clean_text(form.get("chemistry_zh"), 2000),
             "hazard_en": clean_text(form.get("hazard_en"), 2000),
@@ -618,6 +661,7 @@ def _product_values_from_form(form, current: dict | None) -> dict:
             "extinguisher_zh": clean_text(form.get("extinguisher_zh"), 2000),
             "materials_en": clean_text(form.get("materials_en"), 2000),
             "materials_zh": clean_text(form.get("materials_zh"), 2000),
+            "test_reports": str(form.get("test_reports") or ""),
         }
     )
     return values

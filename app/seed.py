@@ -1,4 +1,4 @@
-"""Write the two example models when DATA_DIR has no records yet."""
+"""Write the company and its two published models when DATA_DIR has no records yet."""
 
 from __future__ import annotations
 
@@ -10,79 +10,35 @@ from app.uploads import is_pdf, sniff_image
 ASSETS = Path(__file__).resolve().parent / "seed_assets"
 
 _ADDRESS = {
-    "en": "[Placeholder] Example Industrial Park, Sample City, Example Province, Country",
-    "zh": "【请替换】示例省示例市示例工业园",
-}
-_HAZARD = {
-    "en": "In compliance with the limit requirements of Regulation (EU) 2023/1542",
-    "zh": "符合欧盟法规 (EU) 2023/1542 限值要求",
-}
-_FIRE = {
-    "en": "Dry powder fire extinguisher, carbon dioxide fire extinguisher",
-    "zh": "干粉灭火器、二氧化碳灭火器",
+    "en": (
+        "Room 5B1803, Huabanli, No.200, Huaqing Avenue, Qinghu Community, "
+        "Longhua Street, Longhua District, Shenzhen, Guangdong, China"
+    ),
+    "zh": "广东省深圳市龙华区龙华街道清湖社区华清大道200号花半里5B栋1803",
 }
 
 
 def seed_store(store: Store) -> None:
     store.ensure()
-    logo = _asset(store, "factory.png")
-    brand = _asset(store, "brand-placeholder.svg")
-    footer = _asset(store, "footer-logo-placeholder.svg")
-    collection = _asset(store, "placeholder-collection-info.pdf")
-    doc = _asset(store, "placeholder-eu-doc.pdf")
-    ce = _asset(store, "ce.jpg")
-    cb = _asset(store, "cb.jpg")
-    rohs = _asset(store, "rohs.png")
+    logo = _optional_asset(store, "sh-logo.png")
     bin_icon = _asset(store, "getrennteSammlung.jpg")
+    cb = _asset(store, "cb.jpg")
 
     store.save_company(
         {
-            "name": "Example Battery Co., Ltd.",
-            "brand_name": "EXAMPLE BRAND",
-            "address": dict(_ADDRESS),
-            "website": "https://www.example.com",
-            "email": "compliance@example.com",
-            "footer_logo_alt": {
-                "en": "Example Company (placeholder logo — replace me)",
-                "zh": "示例公司标志（请替换）",
+            "name": {
+                "en": "Shenzhen SH Energy Technology Co., Ltd.",
+                "zh": "深圳市山河能源科技有限公司",
             },
+            "brand_name": "山河 / SH",
+            "address": dict(_ADDRESS),
+            "website": "http://www.shneny.cn",
+            "email": "573519581@qq.com",
+            "footer_logo_alt": {"en": "SH", "zh": "山河"},
             "logo": logo,
-            "brand_logo": brand,
-            "footer_logo": footer,
-            "collection_pdf": collection,
-        }
-    )
-    store.save_certification(
-        {
-            "id": "ce",
-            "name": "CE",
-            "description": {"en": "", "zh": ""},
-            "placement": "marks",
-            "sort_order": 10,
-            "icon": ce,
-            "document": "",
-        }
-    )
-    store.save_certification(
-        {
-            "id": "cb",
-            "name": "CB",
-            "description": {"en": "", "zh": ""},
-            "placement": "marks",
-            "sort_order": 20,
-            "icon": cb,
-            "document": "",
-        }
-    )
-    store.save_certification(
-        {
-            "id": "rohs",
-            "name": "RoHS",
-            "description": {"en": "", "zh": ""},
-            "placement": "marks",
-            "sort_order": 30,
-            "icon": rohs,
-            "document": "",
+            "brand_logo": "",
+            "footer_logo": logo,
+            "collection_pdf": "",
         }
     )
     store.save_certification(
@@ -94,61 +50,102 @@ def seed_store(store: Store) -> None:
                 "zh": "废电池单独收集标志。请勿将电池投入生活垃圾。",
             },
             "placement": "waste_icon",
-            "sort_order": 40,
+            "sort_order": 10,
             "icon": bin_icon,
             "document": "",
         }
     )
-    selected = ["ce", "cb", "rohs", "separate-collection"]
-    store.save_product(
+    store.save_certification(
         {
-            "slug": "example-aaa600",
-            "published": True,
-            "is_example": True,
-            "category": {"en": "Portable battery", "zh": "便携式电池"},
-            "model": "EXAMPLE-AAA-600",
-            "iec_designation": "3HRH10/43",
-            "place_of_origin": dict(_ADDRESS),
-            "rated_capacity": "600 mAh / 3.6 V / 2.16 Wh",
-            "weight": "0.038 kg",
-            "electrochemical_system": {
-                "en": "Cobalt, light rare earth elements, manganese, battery-grade nickel, aluminum",
-                "zh": "钴、轻稀土元素、锰、电池级镍、铝",
+            "id": "cb",
+            "name": "CB / IEC 62133-2",
+            "description": {
+                "en": "CB certification mark for IEC 62133-2.",
+                "zh": "IEC 62133-2 的 CB 认证标志。",
             },
-            "hazardous_substances": dict(_HAZARD),
-            "extinguishing_agents": dict(_FIRE),
-            "key_raw_materials": {"en": "Ni, Fe, Co, and other elements", "zh": "Ni、Fe、Co 等元素"},
-            "image": "",
-            "doc_pdf": doc,
-            "certification_ids": list(selected),
+            "placement": "marks",
+            "sort_order": 20,
+            "icon": cb,
+            "document": "",
         }
     )
-    store.save_product(
-        {
-            "slug": "example-18650",
-            "published": True,
-            "is_example": True,
-            "category": {"en": "Portable battery", "zh": "便携式电池"},
-            "model": "EXAMPLE-INR18650-3500",
-            "iec_designation": "INR19/65",
-            "place_of_origin": dict(_ADDRESS),
-            "rated_capacity": "3500 mAh / 3.6 V / 12.60 Wh",
-            "weight": "0.048 kg",
-            "electrochemical_system": {
-                "en": "Lithium nickel manganese cobalt oxide (NMC)",
-                "zh": "锂镍锰钴氧化物（NMC）",
-            },
-            "hazardous_substances": dict(_HAZARD),
-            "extinguishing_agents": dict(_FIRE),
-            "key_raw_materials": {
-                "en": "Li, Ni, Mn, Co, graphite, and other elements",
-                "zh": "Li、Ni、Mn、Co、石墨及其他元素",
-            },
-            "image": "",
-            "doc_pdf": doc,
-            "certification_ids": list(selected),
-        }
-    )
+    store.save_product(_product_i9())
+    store.save_product(_product_brp())
+
+
+def _product_i9() -> dict:
+    return {
+        "slug": "i9",
+        "published": True,
+        "is_example": False,
+        "name": {"en": "Lithium-ion battery pack", "zh": "锂离子电池组"},
+        "brand": {"en": "山河", "zh": "山河"},
+        "category": _blank(),
+        "category_suggested": False,
+        "model": "i9",
+        "iec_designation": "",
+        "place_of_origin": _blank(),
+        "nominal_voltage": "",
+        "rated_capacity": "",
+        "rated_energy": "",
+        "weight": "",
+        "dimensions": "",
+        "appearance": _blank(),
+        "electrochemical_system": _blank(),
+        "hazardous_substances": _blank(),
+        "extinguishing_agents": _blank(),
+        "key_raw_materials": _blank(),
+        "test_reports": [],
+        "image": "",
+        "doc_pdf": "",
+        "certification_ids": ["separate-collection"],
+    }
+
+
+def _product_brp() -> dict:
+    return {
+        "slug": "brp-37-7000",
+        "published": True,
+        "is_example": False,
+        "name": {"en": "Li-ion battery", "zh": "锂离子电池"},
+        "brand": {"en": "SH", "zh": "SH"},
+        "category": {"en": "Portable battery", "zh": "便携式电池"},
+        "category_suggested": True,
+        "model": "BRP-37-7000",
+        "iec_designation": "",
+        "place_of_origin": _blank(),
+        "nominal_voltage": "3.7 V",
+        "rated_capacity": "7000 mAh",
+        "rated_energy": "25.9 Wh",
+        "weight": "109.5 g",
+        "dimensions": "74.5 × 39.0 × 19.75 mm (L×W×T)",
+        "appearance": {"en": "Black prismatic", "zh": "黑色棱柱形"},
+        "electrochemical_system": _blank(),
+        "hazardous_substances": _blank(),
+        "extinguishing_agents": _blank(),
+        "key_raw_materials": _blank(),
+        "test_reports": [
+            "IEC 62133-2:2017 CB certificate JPTUV-113635 (2020-08-04)",
+            "UN38.3 test summary NCT20034228B1-4",
+            "MSDS NCT20034228M1-1 (2020-08-28)",
+        ],
+        "image": "",
+        "doc_pdf": "",
+        "certification_ids": ["separate-collection", "cb"],
+    }
+
+
+def _blank() -> dict:
+    return {"en": "", "zh": ""}
+
+
+def _optional_asset(store: Store, name: str) -> str:
+    path = ASSETS / name
+    if not path.is_file():
+        return ""
+    if sniff_image(path.read_bytes()) is None:
+        return ""
+    return _asset(store, name)
 
 
 def _asset(store: Store, name: str) -> str:

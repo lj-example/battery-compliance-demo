@@ -10,11 +10,18 @@
     <ul class="home-list">
         {% for product in products %}
         <li>
-            <a href="/p/{{ product.slug }}/">{{ product.model }}</a>
+            <a href="/p/{{ product.slug }}/">
+                {% if product.name.en or product.name.zh %}
+                <span data-lang="en">{{ product.name.en or product.name.zh }}</span>
+                <span data-lang="zh">{{ product.name.zh or product.name.en }}</span>
+                <span aria-hidden="true"> · </span>
+                {% endif %}
+                {{ product.model }}
+            </a>
             {% if product.category.en or product.category.zh %}
             <div class="info-label">
-                <span data-lang="en">{{ product.category.en or product.category.zh }}</span>
-                <span data-lang="zh">{{ product.category.zh or product.category.en }}</span>
+                <span data-lang="en">{{ product.category.en or product.category.zh }}{% if product.category_suggested %} (suggested){% endif %}</span>
+                <span data-lang="zh">{{ product.category.zh or product.category.en }}{% if product.category_suggested %}（建议）{% endif %}</span>
             </div>
             {% endif %}
         </li>

@@ -9,19 +9,20 @@
     <p class="hint">链接在创建后固定，已印出的二维码不会失效。</p>
     {% else %}
     <label for="slug">链接标识</label>
-    <input id="slug" name="slug" type="text" value="{{ values.slug }}" placeholder="example-18650" required>
+    <input id="slug" name="slug" type="text" value="{{ values.slug }}" placeholder="i9" required>
     <p class="hint">只用小写字母、数字和连字符。公开地址是 /p/链接标识/</p>
     {% endif %}
     <label class="check"><input type="checkbox" name="published" value="1" {% if values.published %}checked{% endif %}> 发布到公开页</label>
+    <p class="hint">还不知道的项目留空。公开页会显示尚未提供，这里保持空白。</p>
 
     <div class="grid">
         <div>
-            <label for="category_zh">类别（中文）</label>
-            <input id="category_zh" name="category_zh" type="text" value="{{ values.category_zh }}">
+            <label for="name_zh">产品名称（中文）</label>
+            <input id="name_zh" name="name_zh" type="text" value="{{ values.name_zh }}">
         </div>
         <div>
-            <label for="category_en">类别（English）</label>
-            <input id="category_en" name="category_en" type="text" value="{{ values.category_en }}">
+            <label for="name_en">产品名称（English）</label>
+            <input id="name_en" name="name_en" type="text" value="{{ values.name_en }}">
         </div>
     </div>
     <div class="grid">
@@ -36,24 +37,49 @@
     </div>
     <div class="grid">
         <div>
-            <label for="origin_zh">产地（中文）</label>
-            <textarea id="origin_zh" name="origin_zh">{{ values.origin_zh }}</textarea>
+            <label for="brand_zh">品牌（中文）</label>
+            <input id="brand_zh" name="brand_zh" type="text" value="{{ values.brand_zh }}">
         </div>
         <div>
-            <label for="origin_en">产地（English）</label>
-            <textarea id="origin_en" name="origin_en">{{ values.origin_en }}</textarea>
+            <label for="brand_en">品牌（English）</label>
+            <input id="brand_en" name="brand_en" type="text" value="{{ values.brand_en }}">
         </div>
     </div>
     <div class="grid">
         <div>
+            <label for="category_zh">欧盟电池类别（中文）</label>
+            <input id="category_zh" name="category_zh" type="text" value="{{ values.category_zh }}">
+        </div>
+        <div>
+            <label for="category_en">欧盟电池类别（English）</label>
+            <input id="category_en" name="category_en" type="text" value="{{ values.category_en }}">
+        </div>
+    </div>
+    <label class="check"><input type="checkbox" name="category_suggested" value="1" {% if values.category_suggested %}checked{% endif %}> 类别为建议值（公开页标注“建议”）</label>
+
+    <div class="grid">
+        <div>
+            <label for="nominal_voltage">标称电压</label>
+            <input id="nominal_voltage" name="nominal_voltage" type="text" value="{{ values.nominal_voltage }}">
+        </div>
+        <div>
             <label for="rated_capacity">额定容量</label>
-            <input id="rated_capacity" name="rated_capacity" type="text" value="{{ values.rated_capacity }}" placeholder="600 mAh / 3.6 V / 2.16 Wh">
+            <input id="rated_capacity" name="rated_capacity" type="text" value="{{ values.rated_capacity }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="rated_energy">额定能量</label>
+            <input id="rated_energy" name="rated_energy" type="text" value="{{ values.rated_energy }}">
         </div>
         <div>
             <label for="weight">重量</label>
             <input id="weight" name="weight" type="text" value="{{ values.weight }}">
         </div>
     </div>
+    <label for="dimensions">尺寸（长 × 宽 × 厚）</label>
+    <input id="dimensions" name="dimensions" type="text" value="{{ values.dimensions }}">
+
     <div class="grid">
         <div>
             <label for="chemistry_zh">电化学体系（中文）</label>
@@ -62,6 +88,26 @@
         <div>
             <label for="chemistry_en">电化学体系（English）</label>
             <textarea id="chemistry_en" name="chemistry_en">{{ values.chemistry_en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="appearance_zh">外观（中文）</label>
+            <input id="appearance_zh" name="appearance_zh" type="text" value="{{ values.appearance_zh }}">
+        </div>
+        <div>
+            <label for="appearance_en">外观（English）</label>
+            <input id="appearance_en" name="appearance_en" type="text" value="{{ values.appearance_en }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="origin_zh">产地（中文）</label>
+            <textarea id="origin_zh" name="origin_zh">{{ values.origin_zh }}</textarea>
+        </div>
+        <div>
+            <label for="origin_en">产地（English）</label>
+            <textarea id="origin_en" name="origin_en">{{ values.origin_en }}</textarea>
         </div>
     </div>
     <div class="grid">
@@ -94,6 +140,8 @@
             <textarea id="materials_en" name="materials_en">{{ values.materials_en }}</textarea>
         </div>
     </div>
+    <label for="test_reports">检测报告（每行一条，仅本型号）</label>
+    <textarea id="test_reports" name="test_reports">{{ values.test_reports }}</textarea>
 
     <label>适用认证</label>
     <p class="hint">从认证库勾选。改认证库里的图标或说明后，所有勾选了它的产品页会一起更新。</p>

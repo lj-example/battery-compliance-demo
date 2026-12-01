@@ -1,8 +1,5 @@
 """Built-in regulatory sentences. They are page copy, not product data."""
 
-HAZARD_EN = "In compliance with the limit requirements of Regulation (EU) 2023/1542"
-HAZARD_ZH = "符合欧盟法规 (EU) 2023/1542 限值要求"
-
 WASTE_WARNING_EN = "Do not dispose of with municipal household waste!"
 WASTE_WARNING_ZH = "请勿投入城市生活垃圾！"
 

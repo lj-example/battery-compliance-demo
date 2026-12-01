@@ -23,11 +23,19 @@ def test_cli_seeds_and_rebuilds(tmp_path, monkeypatch):
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://compliance.example")
     subprocess.check_call([sys.executable, "-m", "app.build"], cwd=ROOT)
     assert (data / "company.json").is_file()
-    assert (data / "certifications" / "ce.json").is_file()
-    assert (site / "p" / "example-aaa600" / "index.html").is_file()
+    assert (data / "certifications" / "separate-collection.json").is_file()
+    assert (data / "certifications" / "cb.json").is_file()
+    assert not (data / "certifications" / "ce.json").exists()
+    assert (site / "p" / "i9" / "index.html").is_file()
+    company = json.loads((data / "company.json").read_text(encoding="utf-8"))
+    company["name"]["en"] = "KEEP-ME"
+    (data / "company.json").write_text(json.dumps(company), encoding="utf-8")
     shutil.rmtree(site)
     subprocess.check_call([sys.executable, "-m", "app.build"], cwd=ROOT)
-    assert "EXAMPLE-INR18650-3500" in (site / "p" / "example-18650" / "index.html").read_text(encoding="utf-8")
+    rebuilt = (site / "p" / "brp-37-7000" / "index.html").read_text(encoding="utf-8")
+    assert "BRP-37-7000" in rebuilt
+    assert "KEEP-ME" in rebuilt
+    assert "Shenzhen SH Energy Technology Co., Ltd." not in rebuilt
 
 
 REQUIRED_IN_GIT = (

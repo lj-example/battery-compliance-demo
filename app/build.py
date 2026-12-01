@@ -41,7 +41,7 @@ def prepare(settings: Settings) -> None:
     store.ensure()
     if store.is_empty():
         seed_store(store)
-        log.info("Seeded example company, certifications, and products in %s", settings.data_dir)
+        log.info("Seeded company, certifications, and products in %s", settings.data_dir)
     build_site(settings)
 
 
@@ -93,7 +93,13 @@ def build_site(settings: Settings) -> None:
         _write_text(destination, html)
 
     home_items = [
-        {"slug": product["slug"], "model": product["model"], "category": product["category"]}
+        {
+            "slug": product["slug"],
+            "model": product["model"],
+            "name": product["name"],
+            "category": product["category"],
+            "category_suggested": bool(product.get("category_suggested")),
+        }
         for product in published
     ]
     _write_text(
@@ -145,7 +151,7 @@ def _copy_chrome(assets: Path) -> None:
 def _empty_company() -> dict:
     blank = {"en": "", "zh": ""}
     return {
-        "name": "",
+        "name": {"en": "", "zh": ""},
         "brand_name": "",
         "address": dict(blank),
         "website": "",
