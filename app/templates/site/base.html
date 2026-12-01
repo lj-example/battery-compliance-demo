@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title_en }}</title>
+    <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title-en="{{ title_en }}" data-title-zh="{{ title_zh }}">
+    <header class="top-bar">
+        <div class="subtitle">
+            <span data-lang="en">EU Battery Regulation (EU)</span>
+            <span data-lang="zh">欧盟电池法规 (EU)</span>
+        </div>
+        <h1>
+            <span data-lang="en">2023/1542 Compliance Portal</span>
+            <span data-lang="zh">2023/1542 合规信息门户</span>
+        </h1>
+        <button type="button" class="lang-toggle" id="langToggleBtn">中文</button>
+    </header>
+    <main class="page-container">
+        {% block main %}{% endblock %}
+    </main>
+    {% block footer %}{% endblock %}
+    <script src="/assets/lang.js"></script>
+</body>
+</html>

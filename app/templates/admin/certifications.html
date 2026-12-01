@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<div class="card">
+    <div class="row-actions" style="margin-top:0">
+        <a class="btn" href="/admin/certifications/new">新建认证</a>
+    </div>
+    <p class="hint">认证库是一套可复用的标志。产品只勾选适用项。单独收集标志可以选择「废电池收集图」，它会出现在废电池说明旁边，而不是认证标志一排里。</p>
+    <table>
+        <thead>
+            <tr><th>标志</th><th>名称</th><th>位置</th><th>被引用</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for cert in certifications %}
+            <tr>
+                <td>{% if cert.icon %}<img class="thumb" src="/admin/uploads/{{ cert.icon[8:] }}" alt="">{% endif %}</td>
+                <td>{{ cert.name }}<div class="hint">{{ cert.id }}</div></td>
+                <td>{{ "废电池收集图" if cert.placement == "waste_icon" else "认证标志" }}</td>
+                <td>{{ counts.get(cert.id, 0) }} 个产品</td>
+                <td class="actions">
+                    <a href="/admin/certifications/{{ cert.id }}/edit">编辑</a>
+                    <form method="post" action="/admin/certifications/{{ cert.id }}/delete">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="secondary" type="submit">删除</button>
+                    </form>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">认证库是空的。</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<form class="card" method="post" enctype="multipart/form-data" action="/admin/company">
+    <h1>公司信息</h1>
+    <p class="hint">通常只有一家公司。这里的名称、地址、标志和废电池收集说明会显示在每一个产品页上。保存后会重新生成全部公开页。</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid">
+        <div>
+            <label for="name">公司名称</label>
+            <input id="name" name="name" type="text" value="{{ company.name }}" required>
+        </div>
+        <div>
+            <label for="brand_name">品牌名称</label>
+            <input id="brand_name" name="brand_name" type="text" value="{{ company.brand_name }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="address_zh">地址（中文）</label>
+            <textarea id="address_zh" name="address_zh">{{ company.address.zh }}</textarea>
+        </div>
+        <div>
+            <label for="address_en">地址（English）</label>
+            <textarea id="address_en" name="address_en">{{ company.address.en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="website">网站</label>
+            <input id="website" name="website" type="text" value="{{ company.website }}">
+        </div>
+        <div>
+            <label for="email">邮箱</label>
+            <input id="email" name="email" type="text" value="{{ company.email }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="footer_alt_zh">页脚标志说明（中文）</label>
+            <input id="footer_alt_zh" name="footer_alt_zh" type="text" value="{{ company.footer_logo_alt.zh }}">
+        </div>
+        <div>
+            <label for="footer_alt_en">页脚标志说明（English）</label>
+            <input id="footer_alt_en" name="footer_alt_en" type="text" value="{{ company.footer_logo_alt.en }}">
+        </div>
+    </div>
+
+    {% macro file_field(title, key, current, kind) %}
+    <label for="{{ key }}">{{ title }}</label>
+    {% if current %}
+    <p>
+        {% if kind == "image" %}
+        <img class="thumb" src="/admin/uploads/{{ current[8:] }}" alt="">
+        {% else %}
+        <a href="/admin/uploads/{{ current[8:] }}">当前 PDF</a>
+        {% endif %}
+    </p>
+    <label class="check"><input type="checkbox" name="remove_{{ key }}" value="1"> 移除现有文件</label>
+    {% endif %}
+    <input id="{{ key }}" name="{{ key }}" type="file" accept="{{ 'application/pdf' if kind == 'pdf' else 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml' }}">
+    {% endmacro %}
+    {{ file_field("制造商标志", "logo", company.logo, "image") }}
+    {{ file_field("品牌标志", "brand_logo", company.brand_logo, "image") }}
+    {{ file_field("页脚标志", "footer_logo", company.footer_logo, "image") }}
+    {{ file_field("废电池收集说明 PDF（所有产品共用）", "collection_pdf", company.collection_pdf, "pdf") }}
+    <div class="row-actions"><button type="submit">保存并重新生成全部产品页</button></div>
+</form>
+{% endblock %}

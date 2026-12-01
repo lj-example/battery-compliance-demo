@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+# Anchor these to the repo root. A bare `site/` also ignores app/templates/site/.
+/data/
+/site/
+.env
+.DS_Store
+*.tar.gz

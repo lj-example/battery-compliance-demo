@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>登录 · 电池合规后台</title>
+    <link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+<form class="card login" method="post" action="/admin/login">
+    <h1>工作人员登录</h1>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="username">账号</label>
+    <input id="username" name="username" type="text" autocomplete="username" required>
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="row-actions"><button type="submit">登录</button></div>
+</form>
+</body>
+</html>

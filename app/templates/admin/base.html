@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ title }} · 电池合规后台</title>
+    <link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+<header class="top">
+    <div>
+        <strong>电池合规后台</strong>
+        <nav>
+            <a href="/admin/products">产品</a>
+            <a href="/admin/company">公司信息</a>
+            <a href="/admin/certifications">认证库</a>
+        </nav>
+    </div>
+    <form method="post" action="/admin/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">退出</button>
+    </form>
+</header>
+<div class="wrap">
+    {% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<div class="card">
+    <div class="row-actions" style="margin-top:0">
+        <a class="btn" href="/admin/products/new">新建产品</a>
+        <form method="post" action="/admin/rebuild">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="secondary" type="submit">重新生成全部公开页</button>
+        </form>
+    </div>
+    <p class="hint">每个型号一个固定链接 <code>/p/&lt;slug&gt;/</code>。批次号和生产日期只印在标签上，不进入本系统。下架后公开目录里的页面会被删掉，扫码会看到提示页。</p>
+    <table>
+        <thead>
+            <tr><th>型号</th><th>链接</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+        {% for product in products %}
+            <tr>
+                <td>
+                    {{ product.model }}
+                    {% if product.is_example %}<span class="badge">示例</span>{% endif %}
+                </td>
+                <td><code>/p/{{ product.slug }}/</code></td>
+                <td>{% if product.published %}<span class="badge on">已发布</span>{% else %}<span class="badge off">已下架</span>{% endif %}</td>
+                <td class="actions">
+                    <a href="/admin/products/{{ product.slug }}/edit">编辑</a>
+                    {% if product.published %}
+                    <a href="/p/{{ product.slug }}/" target="_blank" rel="noopener">查看</a>
+                    <form method="post" action="/admin/products/{{ product.slug }}/unpublish">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="danger" type="submit">下架</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="/admin/products/{{ product.slug }}/publish">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">重新发布</button>
+                    </form>
+                    {% endif %}
+                    <a href="/admin/products/{{ product.slug }}/qr.png">二维码 PNG</a>
+                    <a href="/admin/products/{{ product.slug }}/qr.svg">SVG</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4">还没有产品。</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
