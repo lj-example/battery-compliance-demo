@@ -73,73 +73,42 @@ WASTE_BLOCKS = (
         "id": "a",
         "title_en": "(a) Preventing waste",
         "title_zh": "(a) 预防废弃",
-        "body_en": (
-            "Keep the battery in service for as long as it is safe to do so, and follow the care "
-            "instructions supplied with it. Reuse, and preparation for reuse, avoid waste."
-        ),
-        "body_zh": "在仍然可以安全使用时继续使用电池，并遵守随附的保养说明。再使用和为再使用做准备可以减少废弃。",
+        "body_en": "Use the battery while it remains safe. Reuse avoids waste.",
+        "body_zh": "在仍可安全使用时继续使用。再使用可以减少废弃。",
     },
     {
         "id": "b",
         "title_en": "(b) Separate collection",
         "title_zh": "(b) 单独收集",
-        "body_en": (
-            "Do not put waste batteries in unsorted municipal waste. End-users must return them "
-            "to a separate collection point so they can be treated. Returning them to a collection "
-            "point is free of charge."
-        ),
-        "body_zh": "不要把废电池投入未分类的城市生活垃圾。终端用户必须把废电池交到单独收集点，以便进行处理。交到收集点不收费。",
+        "body_en": "Do not put waste batteries in unsorted municipal waste. Return them to a separate collection point free of charge.",
+        "body_zh": "不要把废电池投入未分类的生活垃圾。请免费交到单独收集点。",
     },
     {
         "id": "c",
         "title_en": "(c) Take-back and collection points",
         "title_zh": "(c) 回收与收集点",
-        "body_en": (
-            "Use the separate collection system of the Member State where the battery is sold. "
-            "A producer take-back map for the European Union is not on file yet."
-        ),
-        "body_zh": "请使用电池销售所在成员国的单独收集系统。面向欧盟的生产者回收点地图尚未提供。",
+        "body_en": "Use the separate collection system of the Member State where the battery was sold.",
+        "body_zh": "请使用电池销售所在成员国的单独收集系统。",
     },
     {
         "id": "d",
         "title_en": "(d) Handling waste lithium batteries",
         "title_zh": "(d) 废锂电的处理",
-        "body_en": (
-            "Do not crush, puncture or open a waste lithium battery, and do not put it in a fire. "
-            "Tape or otherwise insulate the terminals, and keep the battery away from metal objects, "
-            "before you take it to a collection point."
-        ),
-        "body_zh": "不要挤压、刺穿或拆开废锂电池，也不要投入火中。送到收集点之前，请用胶带或其他方式绝缘极端子，并让电池远离金属物品。",
+        "body_en": "Do not crush, open, or burn a waste lithium battery. Insulate the terminals before you hand it in.",
+        "body_zh": "不要挤压、拆开或焚烧废锂电池。交回前请绝缘极端子。",
     },
     {
         "id": "e",
         "title_en": "(e) Meaning of the marks",
         "title_zh": "(e) 标志的含义",
-        "body_en": (
-            "The crossed-out wheeled bin means the battery is collected separately and must not go "
-            "into household waste. It has been required on the battery since 18 August 2025. "
-            "A cadmium (Cd) or lead (Pb) symbol under the bin is printed only when that metal is "
-            "above the Article 13(5) threshold; it is not shown here while substance data is pending. "
-            "A CE mark travels with an EU declaration of conformity. Until that declaration is on file, "
-            "the mark on this page is pending and is not a granted approval. The QR code opens this "
-            "Article 13(6)(b) information page. It is not a battery passport."
-        ),
-        "body_zh": (
-            "打叉的带轮垃圾桶表示电池必须单独收集，不能投入生活垃圾。该标志自2025年8月18日起必须标在电池上。"
-            "只有镉（Cd）或铅（Pb）超过第13条第5款的阈值时，才在垃圾桶下方标注该化学符号；物质数据待提供期间，本页不展示这些符号。"
-            "CE 标志与欧盟符合性声明一起使用。声明尚未归档时，本页上的 CE 是待提供，不是已经授予的认证。"
-            "二维码打开的是本第13条第6款(b)信息页，不是电池护照。"
-        ),
+        "body_en": "The crossed-out bin means separate collection, not household waste. A Cd or Pb mark is added under the bin only when that metal is above the Article 13(5) threshold.",
+        "body_zh": "打叉垃圾桶表示单独收集，不能投入生活垃圾。只有镉或铅超过第13条第5款阈值时，才在标志下标注 Cd 或 Pb。",
     },
     {
         "id": "f",
         "title_en": "(f) Health and the environment",
         "title_zh": "(f) 健康与环境",
-        "body_en": (
-            "Substances in a battery can harm health and the environment if the battery is littered "
-            "or discarded as unsorted waste. Separate collection allows those substances to be treated "
-            "and recovered instead."
-        ),
-        "body_zh": "如果电池被随意丢弃或作为未分类垃圾扔掉，其中的物质可能危害健康和环境。单独收集才能对这些物质进行处理和回收。",
+        "body_en": "Substances in a battery can harm health and the environment if it is thrown away as unsorted waste.",
+        "body_zh": "若把电池当未分类垃圾扔掉，其中的物质可能危害健康和环境。",
     },
 )

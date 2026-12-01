@@ -59,10 +59,12 @@
             <textarea id="scope_en" name="scope_en">{{ values.scope_en }}</textarea>
         </div>
     </div>
+    <label class="check"><input type="checkbox" name="show_on_public" value="1" {% if values.show_on_public %}checked{% endif %}> 在公开页显示这张证书卡片</label>
+    <p class="hint">默认不显示。状态为「已过期」时，即使勾选也不会出现在公开页。单独收集标志在废电池一节展示，不靠这张卡片。</p>
     <label for="level">层级</label>
     <select id="level" name="level">
         <option value="model" {% if values.level != "company" %}selected{% endif %}>型号（需在产品上勾选）</option>
-        <option value="company" {% if values.level == "company" %}selected{% endif %}>公司（每个产品页都显示，并标明不是产品认证）</option>
+        <option value="company" {% if values.level == "company" %}selected{% endif %}>公司层级（仍需勾选公开显示，且不能是已过期）</option>
     </select>
     <div class="grid">
         <div>

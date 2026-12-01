@@ -258,6 +258,7 @@ def _cert(
     icon: str = "",
     status: str = "pending",
     level: str = "model",
+    show_on_public: bool = False,
     number: str = "",
     issued_on: str = "",
     valid_until: str = "",
@@ -277,6 +278,7 @@ def _cert(
         "scope": scope or dict(_BLANK),
         "status": status,
         "level": level,
+        "show_on_public": show_on_public,
     }
 
 

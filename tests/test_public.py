@@ -10,8 +10,6 @@ SECTIONS = (
     "critical-raw-materials",
     "separate-collection",
     "declaration-of-conformity",
-    "due-diligence",
-    "certificates",
 )
 
 
@@ -171,10 +169,11 @@ def test_seed_company_and_known_product_facts(settings, client):
     assert cb["status"] == "historical"
     ce = json.loads((settings.data_dir / "certifications" / "ce.json").read_text(encoding="utf-8"))
     assert ce["status"] == "pending"
+    assert ce["show_on_public"] is False
     assert ce["icon"].endswith(".svg")
     air = json.loads((settings.data_dir / "certifications" / "air-transport.json").read_text(encoding="utf-8"))
     assert air["status"] == "expired"
-    assert air["valid_until"] == "2020-12-31"
+    assert air["show_on_public"] is False
 
 
 def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
@@ -186,62 +185,49 @@ def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
     assert "3.7 V" not in i9
     assert "7000 mAh" not in i9
     assert "25.9 Wh" not in i9
+    assert "example-banner" not in i9
+    assert 'alt="CE"' not in i9 and 'alt="RoHS"' not in i9
     assert "JPTUV-113635" not in i9
     assert "IEC 62133-2" not in i9
-    assert 'class="cert-logo"' not in i9
-    assert "example-banner" not in i9
-    assert "product-image-placeholder is-empty" in i9
-    assert 'alt="CE"' not in i9 and 'alt="RoHS"' not in i9
+    assert "product-image-placeholder is-empty" not in i9
 
-    assert "3.7 V" in brp
     assert "7000 mAh" in brp
-    assert "25.9 Wh" in brp
     assert "109.5 g" in brp
-    assert "74.5 × 39.0 × 19.75 mm (L×W×T)" in brp
-    assert "Black prismatic" in brp
-    assert "黑色棱柱形" in brp
+    assert "3.7 V" not in brp
+    assert "25.9 Wh" not in brp
+    assert "74.5" not in brp
+    assert "Black prismatic" not in brp
+    assert "Portable battery" in brp
     assert "(suggested)" in brp
     assert "（建议）" in brp
-    assert "JPTUV-113635" in brp
-    assert "NCT20034228B1-4" in brp
-    assert "NCT20034228M1-1" in brp
-    assert "NN20RN1E 001" in brp
-    assert "NCT20034228B1-2" in brp
-    assert "CKC-2020-006658" in brp
-    assert "PEKGZ202009034608GA060001" in brp
-    assert "Expired" in brp
-    assert "已过期" in brp
-    assert "IEC 62133-2" in brp
-    assert "CE pending" in brp
+    assert "JPTUV-113635" not in brp
+    assert "NCT20034228" not in brp
+    assert "PEKGZ202009034608GA060001" not in brp
+    assert "19821QC0556R0S" not in brp
+    assert "MTI151008001CS" not in brp
+    assert "CE pending" not in brp
+    assert "Expired" not in brp
+    assert "已过期" not in brp
     assert "待提供" in brp
-    assert 'class="cert-logo"' in brp
     assert 'class="waste-icon"' in brp
     assert "To be provided" in brp
     assert "NMC" not in brp
     assert "EVERPOWER" not in brp
-    assert "MTI151008001CS" not in brp
-    assert 'alt="CE"' not in brp and 'alt="RoHS"' not in brp
     assert "573519581@qq.com" in brp
     assert "http://www.shneny.cn" in brp
     assert "花半里" in brp
-    assert "Huabanli" in brp
-    assert "doc-link" not in brp
-    assert "Manufacturing plant" in brp
-    assert "EU authorised representative" in brp
+    assert "Place of manufacture" in brp
+    assert "EU authorised representative" not in brp
+    assert "due-diligence" not in brp
     assert "0.1 %" in brp
-    assert "18 August 2027" in brp
-    assert "product-image-placeholder is-empty" in brp
-    assert 'data-section="product-identification" open' in brp
-    assert 'data-section="hazard-safety" open' not in brp
+    assert "18 August 2027" not in brp
+    assert 'data-section="certificates"' not in brp
 
     assert "JPTUV-113635" not in i9
-    assert "IEC 62133-2" not in i9
-    assert "PEKGZ202009034608GA060001" not in i9
-    assert "MTI151008001CS" not in i9
-    assert "CE pending" in i9
     assert "待提供" in i9
-    assert "19821QC0556R0S" in i9
-    assert "Expired" in i9
+    assert "待补充" in i9
+    assert "19821QC0556R0S" not in i9
+    assert "Expired" not in i9
     assert 'data-waste="a"' in i9 and 'data-waste="f"' in i9
     for body in (i9, brp):
         indexes = [body.index(f'data-section="{name}"') for name in SECTIONS]

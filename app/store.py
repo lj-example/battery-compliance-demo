@@ -182,6 +182,7 @@ class Store:
         data["status"] = status if status in {"required", "pending", "historical", "expired", "incomplete"} else "pending"
         level = str(data.get("level") or "model")
         data["level"] = level if level in {"model", "company"} else "model"
+        data["show_on_public"] = bool(data.get("show_on_public", False))
         return data
 
     def _load_product(self, path: Path) -> dict:

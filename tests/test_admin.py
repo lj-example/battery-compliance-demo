@@ -1,4 +1,5 @@
 import io
+import json
 import re
 
 from PIL import Image
@@ -48,7 +49,7 @@ def test_certification_edit_rebuilds_product_pages(client):
         assert "Collected separately from household waste." in client.get(f"/p/{slug}/").text
 
 
-def test_create_edit_unpublish_and_asset_upload(client):
+def test_create_edit_unpublish_and_asset_upload(client, settings):
     login(client)
     created = client.post(
         "/admin/products",
@@ -70,11 +71,11 @@ def test_create_edit_unpublish_and_asset_upload(client):
     assert page.status_code == 200
     assert "PACK-100" in page.text
     assert "便携式电池" in page.text
-    assert 'class="cert-logo"' in page.text
     assert 'class="waste-icon"' in page.text
-    image = page.text.split('class="product-image-placeholder"')[1]
-    src = image.split('src="', 1)[1].split('"', 1)[0]
-    downloaded = client.get(src)
+    assert "JPTUV-113635" not in page.text
+    assert "3.6 V" not in page.text
+    stored = json.loads((settings.data_dir / "products" / "pack-100.json").read_text(encoding="utf-8"))
+    downloaded = client.get("/assets/" + stored["image"])
     assert downloaded.status_code == 200
     assert downloaded.content.startswith(b"\x89PNG")
 
@@ -101,6 +102,30 @@ def test_create_edit_unpublish_and_asset_upload(client):
     home = client.get("/").text
     assert 'href="/p/i9/"' in home
     assert "PACK-100" not in home
+
+
+def test_expired_certificate_stays_off_the_public_page(client):
+    login(client)
+    listed = client.get("/admin/certifications/un38-3/edit")
+    saved = client.post(
+        "/admin/certifications/un38-3",
+        data=replace_fields(form_pairs(listed.text), show_on_public="1"),
+        follow_redirects=False,
+    )
+    assert saved.status_code == 303
+    assert "NCT20034228B1-4" in client.get("/p/brp-37-7000/").text
+    assert "NCT20034228B1-4" not in client.get("/p/i9/").text
+
+    hidden = client.get("/admin/certifications/air-transport/edit")
+    blocked = client.post(
+        "/admin/certifications/air-transport",
+        data=replace_fields(form_pairs(hidden.text), show_on_public="1", status="expired"),
+        follow_redirects=False,
+    )
+    assert blocked.status_code == 303
+    page = client.get("/p/brp-37-7000/").text
+    assert "PEKGZ202009034608GA060001" not in page
+    assert "Expired" not in page
 
 
 def test_rejects_svg_script_and_blocks_deleting_used_certification(client):

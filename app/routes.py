@@ -342,6 +342,7 @@ async def _save_certification(request: Request, cert_id: str | None):
         "scope_zh": clean_text(form.get("scope_zh"), 500),
         "status": _choice(form.get("status"), {"required", "pending", "historical", "expired", "incomplete"}, "pending"),
         "level": _choice(form.get("level"), {"model", "company"}, "model"),
+        "show_on_public": checked(form, "show_on_public"),
     }
     if not csrf_ok(request, str(form.get("csrf_token") or "")):
         return _cert_error(request, current, values, "表单已过期，请刷新后重试。", 403)
@@ -377,6 +378,7 @@ async def _save_certification(request: Request, cert_id: str | None):
             "scope": {"en": values["scope_en"], "zh": values["scope_zh"]},
             "status": values["status"],
             "level": values["level"],
+            "show_on_public": values["show_on_public"],
         }
         store.save_certification(data)
         if current:
@@ -406,6 +408,7 @@ def _cert_values(cert: dict | None) -> dict:
             "scope_zh": "",
             "status": "pending",
             "level": "model",
+            "show_on_public": False,
         }
     return {
         "id": cert["id"],
@@ -421,6 +424,7 @@ def _cert_values(cert: dict | None) -> dict:
         "scope_zh": cert["scope"]["zh"],
         "status": cert["status"],
         "level": cert["level"],
+        "show_on_public": bool(cert.get("show_on_public")),
     }
 
 
