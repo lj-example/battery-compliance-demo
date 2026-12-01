@@ -123,7 +123,7 @@ def build_site(settings: Settings) -> None:
 def _referenced_uploads(company: dict, certifications: list[dict], published: list[dict]) -> set[str]:
     by_id = {item["id"]: item for item in certifications}
     refs: set[str] = set()
-    for key in ("logo", "brand_logo", "footer_logo", "collection_pdf"):
+    for key in ("logo", "brand_logo", "footer_logo", "collection_pdf", "due_diligence_pdf"):
         if company.get(key):
             refs.add(company[key])
     for product in published:
@@ -161,6 +161,10 @@ def _empty_company() -> dict:
         "brand_logo": "",
         "footer_logo": "",
         "collection_pdf": "",
+        "eu_representative": {"name": dict(blank), "address": dict(blank), "email": ""},
+        "importer": {"name": dict(blank), "address": dict(blank), "email": ""},
+        "due_diligence_status": "pending",
+        "due_diligence_pdf": "",
     }
 
 

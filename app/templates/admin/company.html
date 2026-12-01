@@ -36,6 +36,58 @@
             <input id="email" name="email" type="text" value="{{ company.email }}">
         </div>
     </div>
+    <h2>欧盟授权代表（尚未指定则留空）</h2>
+    <div class="grid">
+        <div>
+            <label for="rep_name_zh">名称（中文）</label>
+            <input id="rep_name_zh" name="rep_name_zh" type="text" value="{{ company.eu_representative.name.zh }}">
+        </div>
+        <div>
+            <label for="rep_name_en">名称（English）</label>
+            <input id="rep_name_en" name="rep_name_en" type="text" value="{{ company.eu_representative.name.en }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="rep_address_zh">地址（中文）</label>
+            <textarea id="rep_address_zh" name="rep_address_zh">{{ company.eu_representative.address.zh }}</textarea>
+        </div>
+        <div>
+            <label for="rep_address_en">地址（English）</label>
+            <textarea id="rep_address_en" name="rep_address_en">{{ company.eu_representative.address.en }}</textarea>
+        </div>
+    </div>
+    <label for="rep_email">邮箱</label>
+    <input id="rep_email" name="rep_email" type="text" value="{{ company.eu_representative.email }}">
+    <h2>进口商（尚未指定则留空）</h2>
+    <div class="grid">
+        <div>
+            <label for="importer_name_zh">名称（中文）</label>
+            <input id="importer_name_zh" name="importer_name_zh" type="text" value="{{ company.importer.name.zh }}">
+        </div>
+        <div>
+            <label for="importer_name_en">名称（English）</label>
+            <input id="importer_name_en" name="importer_name_en" type="text" value="{{ company.importer.name.en }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="importer_address_zh">地址（中文）</label>
+            <textarea id="importer_address_zh" name="importer_address_zh">{{ company.importer.address.zh }}</textarea>
+        </div>
+        <div>
+            <label for="importer_address_en">地址（English）</label>
+            <textarea id="importer_address_en" name="importer_address_en">{{ company.importer.address.en }}</textarea>
+        </div>
+    </div>
+    <label for="importer_email">邮箱</label>
+    <input id="importer_email" name="importer_email" type="text" value="{{ company.importer.email }}">
+    <label for="due_diligence_status">供应链尽职调查报告（第52条第3款）</label>
+    <select id="due_diligence_status" name="due_diligence_status">
+        <option value="pending" {% if company.due_diligence_status == "pending" %}selected{% endif %}>待提供（2027-08-18 起，若属于适用对象）</option>
+        <option value="not_applicable" {% if company.due_diligence_status == "not_applicable" %}selected{% endif %}>已确认不适用（第47条）</option>
+        <option value="published" {% if company.due_diligence_status == "published" %}selected{% endif %}>已提供报告</option>
+    </select>
     <div class="grid">
         <div>
             <label for="footer_alt_zh">页脚标志说明（中文）</label>
@@ -65,6 +117,7 @@
     {{ file_field("品牌标志", "brand_logo", company.brand_logo, "image") }}
     {{ file_field("页脚标志", "footer_logo", company.footer_logo, "image") }}
     {{ file_field("废电池收集说明 PDF（所有产品共用）", "collection_pdf", company.collection_pdf, "pdf") }}
+    {{ file_field("尽职调查报告 PDF", "due_diligence_pdf", company.due_diligence_pdf, "pdf") }}
     <div class="row-actions"><button type="submit">保存并重新生成全部产品页</button></div>
 </form>
 {% endblock %}

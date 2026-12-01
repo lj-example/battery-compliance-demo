@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from app.build import build_site
+from app.copy import CATEGORIES, DUE_DILIGENCE_STATUS, HEAVY_METALS
 from app.qr_codes import product_url, qr_png, qr_svg
 from app.security import AdminRequired, csrf_ok, ensure_csrf, login_ok, redirect, require_admin
 from app.store import Store
@@ -19,7 +20,7 @@ admin_router = APIRouter(prefix="/admin")
 public_router = APIRouter()
 
 _UPLOAD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
-_COMPANY_FILES = ("logo", "brand_logo", "footer_logo", "collection_pdf")
+_COMPANY_FILES = ("logo", "brand_logo", "footer_logo", "collection_pdf", "due_diligence_pdf")
 
 
 class _Uploads:
@@ -62,6 +63,11 @@ def _store(request: Request) -> Store:
     return Store(request.app.state.settings.data_dir)
 
 
+def _blank_party() -> dict:
+    blank = {"en": "", "zh": ""}
+    return {"name": dict(blank), "address": dict(blank), "email": ""}
+
+
 def _blank_company() -> dict:
     blank = {"en": "", "zh": ""}
     return {
@@ -75,7 +81,27 @@ def _blank_company() -> dict:
         "brand_logo": "",
         "footer_logo": "",
         "collection_pdf": "",
+        "eu_representative": _blank_party(),
+        "importer": _blank_party(),
+        "due_diligence_status": "pending",
+        "due_diligence_pdf": "",
     }
+
+
+def _party_from_form(form, prefix: str) -> dict:
+    return {
+        "name": {"en": clean_text(form.get(f"{prefix}_name_en"), 200), "zh": clean_text(form.get(f"{prefix}_name_zh"), 200)},
+        "address": {
+            "en": clean_text(form.get(f"{prefix}_address_en"), 500),
+            "zh": clean_text(form.get(f"{prefix}_address_zh"), 500),
+        },
+        "email": clean_text(form.get(f"{prefix}_email"), 200),
+    }
+
+
+def _choice(value, allowed, default: str) -> str:
+    text = clean_text(value, 40)
+    return text if text in allowed else default
 
 
 def _pair(en, zh) -> dict:
@@ -181,6 +207,9 @@ async def company_save(request: Request):
                 "en": clean_text(form.get("footer_alt_en"), 300),
                 "zh": clean_text(form.get("footer_alt_zh"), 300),
             },
+            "eu_representative": _party_from_form(form, "rep"),
+            "importer": _party_from_form(form, "importer"),
+            "due_diligence_status": _choice(form.get("due_diligence_status"), DUE_DILIGENCE_STATUS, "pending"),
         }
     )
     for key in _COMPANY_FILES:
@@ -191,7 +220,15 @@ async def company_save(request: Request):
             raise FormError("请填写公司名称")
         data["website"] = clean_url(form.get("website"))
         data["email"] = clean_email(form.get("email"))
-        kinds = {"logo": "image", "brand_logo": "image", "footer_logo": "image", "collection_pdf": "pdf"}
+        data["eu_representative"]["email"] = clean_email(data["eu_representative"]["email"])
+        data["importer"]["email"] = clean_email(data["importer"]["email"])
+        kinds = {
+            "logo": "image",
+            "brand_logo": "image",
+            "footer_logo": "image",
+            "collection_pdf": "pdf",
+            "due_diligence_pdf": "pdf",
+        }
         for key, kind in kinds.items():
             data[key] = uploads.put(current.get(key) or "", form.get(key), kind, checked(form, f"remove_{key}"))
         store.save_company(data)
@@ -298,6 +335,13 @@ async def _save_certification(request: Request, cert_id: str | None):
         "description_zh": clean_text(form.get("description_zh"), 2000),
         "sort_order": clean_text(form.get("sort_order"), 8) or "0",
         "placement": "waste_icon" if clean_text(form.get("placement")) == "waste_icon" else "marks",
+        "number": clean_text(form.get("number"), 120),
+        "issued_on": clean_text(form.get("issued_on"), 40),
+        "valid_until": clean_text(form.get("valid_until"), 40),
+        "scope_en": clean_text(form.get("scope_en"), 500),
+        "scope_zh": clean_text(form.get("scope_zh"), 500),
+        "status": _choice(form.get("status"), {"required", "pending", "historical", "expired", "incomplete"}, "pending"),
+        "level": _choice(form.get("level"), {"model", "company"}, "model"),
     }
     if not csrf_ok(request, str(form.get("csrf_token") or "")):
         return _cert_error(request, current, values, "表单已过期，请刷新后重试。", 403)
@@ -317,8 +361,8 @@ async def _save_certification(request: Request, cert_id: str | None):
             "pdf",
             checked(form, "remove_document"),
         )
-        if not icon:
-            raise FormError("请上传认证标志图片")
+        if not icon and not (current and current.get("icon")):
+            icon = ""
         data = {
             "id": values["id"],
             "name": values["name"],
@@ -327,6 +371,12 @@ async def _save_certification(request: Request, cert_id: str | None):
             "sort_order": sort_order,
             "icon": icon,
             "document": document,
+            "number": values["number"],
+            "issued_on": values["issued_on"],
+            "valid_until": values["valid_until"],
+            "scope": {"en": values["scope_en"], "zh": values["scope_zh"]},
+            "status": values["status"],
+            "level": values["level"],
         }
         store.save_certification(data)
         if current:
@@ -349,6 +399,13 @@ def _cert_values(cert: dict | None) -> dict:
             "description_zh": "",
             "sort_order": 0,
             "placement": "marks",
+            "number": "",
+            "issued_on": "",
+            "valid_until": "",
+            "scope_en": "",
+            "scope_zh": "",
+            "status": "pending",
+            "level": "model",
         }
     return {
         "id": cert["id"],
@@ -357,6 +414,13 @@ def _cert_values(cert: dict | None) -> dict:
         "description_zh": cert["description"]["zh"],
         "sort_order": cert["sort_order"],
         "placement": cert["placement"],
+        "number": cert["number"],
+        "issued_on": cert["issued_on"],
+        "valid_until": cert["valid_until"],
+        "scope_en": cert["scope"]["en"],
+        "scope_zh": cert["scope"]["zh"],
+        "status": cert["status"],
+        "level": cert["level"],
     }
 
 
@@ -403,6 +467,7 @@ def product_new(request: Request):
         product=None,
         values=_product_values(None),
         certifications=store.list_certifications(),
+        categories=CATEGORIES,
         selected_ids=[],
     )
 
@@ -429,6 +494,7 @@ def product_edit(slug: str, request: Request):
         product=product,
         values=_product_values(product),
         certifications=store.list_certifications(),
+        categories=CATEGORIES,
         selected_ids=product["certification_ids"],
     )
 
@@ -528,7 +594,8 @@ async def _save_product(request: Request, slug: str | None):
             "slug": product_slug,
             "published": values["published"],
             "is_example": False,
-            "category": _pair(values["category_en"], values["category_zh"]),
+            "category": CATEGORIES[values["category_code"]] if values["category_code"] in CATEGORIES else {"en": "", "zh": ""},
+            "category_code": values["category_code"] if values["category_code"] in CATEGORIES else "",
             "category_suggested": values["category_suggested"],
             "name": _pair(values["name_en"], values["name_zh"]),
             "brand": _pair(values["brand_en"], values["brand_zh"]),
@@ -545,7 +612,14 @@ async def _save_product(request: Request, slug: str | None):
             "hazardous_substances": _pair(values["hazard_en"], values["hazard_zh"]),
             "extinguishing_agents": _pair(values["extinguisher_en"], values["extinguisher_zh"]),
             "key_raw_materials": _pair(values["materials_en"], values["materials_zh"]),
+            "heavy_metals": values["heavy_metals"],
             "test_reports": clean_lines(values["test_reports"]),
+            "unit_code": values["unit_code"],
+            "made_on": values["made_on"],
+            "doc_number": values["doc_number"],
+            "doc_issued_on": values["doc_issued_on"],
+            "doc_signatory": values["doc_signatory"],
+            "doc_languages": values["doc_languages"],
             "image": image,
             "doc_pdf": doc_pdf,
             "certification_ids": selected,
@@ -567,8 +641,7 @@ def _product_values(product: dict | None) -> dict:
         return {
             "slug": "",
             "published": True,
-            "category_en": "",
-            "category_zh": "",
+            "category_code": "",
             "category_suggested": False,
             "name_en": "",
             "name_zh": "",
@@ -593,13 +666,19 @@ def _product_values(product: dict | None) -> dict:
             "extinguisher_zh": "",
             "materials_en": "",
             "materials_zh": "",
+            "heavy_metals": "pending",
             "test_reports": "",
+            "unit_code": "",
+            "made_on": "",
+            "doc_number": "",
+            "doc_issued_on": "",
+            "doc_signatory": "",
+            "doc_languages": "",
         }
     return {
         "slug": product["slug"],
         "published": bool(product["published"]),
-        "category_en": product["category"]["en"],
-        "category_zh": product["category"]["zh"],
+        "category_code": product.get("category_code") or "",
         "category_suggested": bool(product.get("category_suggested")),
         "name_en": product["name"]["en"],
         "name_zh": product["name"]["zh"],
@@ -624,7 +703,14 @@ def _product_values(product: dict | None) -> dict:
         "extinguisher_zh": product["extinguishing_agents"]["zh"],
         "materials_en": product["key_raw_materials"]["en"],
         "materials_zh": product["key_raw_materials"]["zh"],
+        "heavy_metals": product.get("heavy_metals") or "pending",
         "test_reports": "\n".join(product.get("test_reports") or []),
+        "unit_code": product.get("unit_code") or "",
+        "made_on": product.get("made_on") or "",
+        "doc_number": product.get("doc_number") or "",
+        "doc_issued_on": product.get("doc_issued_on") or "",
+        "doc_signatory": product.get("doc_signatory") or "",
+        "doc_languages": product.get("doc_languages") or "",
     }
 
 
@@ -635,8 +721,7 @@ def _product_values_from_form(form, current: dict | None) -> dict:
     values.update(
         {
             "published": checked(form, "published"),
-            "category_en": clean_text(form.get("category_en"), 200),
-            "category_zh": clean_text(form.get("category_zh"), 200),
+            "category_code": _choice(form.get("category_code"), CATEGORIES, ""),
             "category_suggested": checked(form, "category_suggested"),
             "name_en": clean_text(form.get("name_en"), 200),
             "name_zh": clean_text(form.get("name_zh"), 200),
@@ -661,7 +746,14 @@ def _product_values_from_form(form, current: dict | None) -> dict:
             "extinguisher_zh": clean_text(form.get("extinguisher_zh"), 2000),
             "materials_en": clean_text(form.get("materials_en"), 2000),
             "materials_zh": clean_text(form.get("materials_zh"), 2000),
+            "heavy_metals": _choice(form.get("heavy_metals"), HEAVY_METALS, "pending"),
             "test_reports": str(form.get("test_reports") or ""),
+            "unit_code": clean_text(form.get("unit_code"), 120),
+            "made_on": clean_text(form.get("made_on"), 40),
+            "doc_number": clean_text(form.get("doc_number"), 120),
+            "doc_issued_on": clean_text(form.get("doc_issued_on"), 40),
+            "doc_signatory": clean_text(form.get("doc_signatory"), 200),
+            "doc_languages": clean_text(form.get("doc_languages"), 200),
         }
     )
     return values
@@ -683,6 +775,7 @@ def _product_error(request, store, current, values, selected, message, status_co
         product=current,
         values=values,
         certifications=store.list_certifications(),
+        categories=CATEGORIES,
         selected_ids=selected,
         error=message,
     )

@@ -1,9 +1,10 @@
-"""Write the company and its two published models when DATA_DIR has no records yet."""
+"""Write the company, certification library, and two published models when DATA_DIR is empty."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from app.copy import CATEGORIES
 from app.store import Store
 from app.uploads import is_pdf, sniff_image
 
@@ -16,13 +17,16 @@ _ADDRESS = {
     ),
     "zh": "广东省深圳市龙华区龙华街道清湖社区华清大道200号花半里5B栋1803",
 }
+_BLANK = {"en": "", "zh": ""}
+_PARTY = {"name": dict(_BLANK), "address": dict(_BLANK), "email": ""}
 
 
 def seed_store(store: Store) -> None:
     store.ensure()
     logo = _optional_asset(store, "sh-logo.png")
     bin_icon = _asset(store, "getrennteSammlung.jpg")
-    cb = _asset(store, "cb.jpg")
+    cb_icon = _asset(store, "cb.jpg")
+    ce_icon = _asset(store, "ce-mark.svg")
 
     store.save_company(
         {
@@ -39,111 +43,329 @@ def seed_store(store: Store) -> None:
             "brand_logo": "",
             "footer_logo": logo,
             "collection_pdf": "",
-        }
-    )
-    store.save_certification(
-        {
-            "id": "separate-collection",
-            "name": "Separate collection",
-            "description": {
-                "en": "Separate collection mark. Do not dispose of batteries with household waste.",
-                "zh": "废电池单独收集标志。请勿将电池投入生活垃圾。",
+            "eu_representative": dict(_PARTY),
+            "importer": {
+                "name": dict(_BLANK),
+                "address": dict(_BLANK),
+                "email": "",
             },
-            "placement": "waste_icon",
-            "sort_order": 10,
-            "icon": bin_icon,
-            "document": "",
+            "due_diligence_status": "pending",
+            "due_diligence_pdf": "",
         }
     )
-    store.save_certification(
-        {
-            "id": "cb",
-            "name": "CB / IEC 62133-2",
-            "description": {
-                "en": "CB certification mark for IEC 62133-2.",
-                "zh": "IEC 62133-2 的 CB 认证标志。",
-            },
-            "placement": "marks",
-            "sort_order": 20,
-            "icon": cb,
-            "document": "",
-        }
-    )
+    for cert in _certifications(bin_icon, cb_icon, ce_icon):
+        store.save_certification(cert)
     store.save_product(_product_i9())
     store.save_product(_product_brp())
 
 
-def _product_i9() -> dict:
+def _certifications(bin_icon: str, cb_icon: str, ce_icon: str) -> list[dict]:
+    return [
+        _cert(
+            "separate-collection",
+            "Separate collection (Annex VI Part B)",
+            {
+                "en": "Crossed-out wheeled bin. Do not dispose of batteries with household waste.",
+                "zh": "打叉带轮垃圾桶。请勿将电池投入生活垃圾。",
+            },
+            placement="waste_icon",
+            sort_order=10,
+            icon=bin_icon,
+            status="required",
+            scope={
+                "en": "All batteries. Required on the battery since 18 August 2025.",
+                "zh": "所有电池。自2025年8月18日起必须标在电池上。",
+            },
+        ),
+        _cert(
+            "ce",
+            "CE marking",
+            {
+                "en": "Shown only as pending. No EU declaration of conformity is on file, so this is not a granted CE approval.",
+                "zh": "仅作为待提供显示。尚未归档欧盟符合性声明，因此这不是已经授予的 CE 认证。",
+            },
+            sort_order=20,
+            icon=ce_icon,
+            status="pending",
+            scope={
+                "en": "Per model, once a declaration of conformity exists.",
+                "zh": "有符合性声明之后，按型号适用。",
+            },
+        ),
+        _cert(
+            "cb-iec62133",
+            "CB / IEC 62133-2:2017",
+            {
+                "en": (
+                    "CB certificate JPTUV-113635 (2020-08-04) and test report NN20RN1E 001 (2020-08-31). "
+                    "Applies to BRP-37-7000 only (3.7 V, 7000 mAh, 25.9 Wh). "
+                    "Not a substitute for a Regulation (EU) 2023/1542 declaration of conformity."
+                ),
+                "zh": (
+                    "CB 证书 JPTUV-113635（2020-08-04）和检测报告 NN20RN1E 001（2020-08-31）。"
+                    "仅适用于 BRP-37-7000（3.7 V、7000 mAh、25.9 Wh）。"
+                    "不能代替 (EU) 2023/1542 的符合性声明。"
+                ),
+            },
+            sort_order=30,
+            icon=cb_icon,
+            status="historical",
+            number="JPTUV-113635",
+            issued_on="2020-08-04",
+            scope={"en": "BRP-37-7000 only", "zh": "仅 BRP-37-7000"},
+        ),
+        _cert(
+            "un38-3",
+            "UN 38.3 test summary",
+            {
+                "en": "Transport test summary for the 2020 NCT pack. Not an EU declaration of conformity.",
+                "zh": "2020 年 NCT 包装的运输测试摘要。不是欧盟符合性声明。",
+            },
+            sort_order=40,
+            status="historical",
+            number="NCT20034228B1-4",
+            issued_on="2020",
+            scope={"en": "BRP-37-7000 (109.5 g)", "zh": "BRP-37-7000（109.5 g）"},
+        ),
+        _cert(
+            "msds",
+            "MSDS",
+            {
+                "en": "2020 safety data sheet. Only the published first page is on record. It is not a full substance or critical-raw-material inventory.",
+                "zh": "2020 年安全数据表。在档的只有已公开的第 1 页，不能当作完整的物质或关键原材料清单。",
+            },
+            sort_order=50,
+            status="historical",
+            number="NCT20034228M1-1",
+            issued_on="2020-08-28",
+            scope={"en": "BRP-37-7000", "zh": "BRP-37-7000"},
+        ),
+        _cert(
+            "drop-1m2",
+            "1.2 m drop test",
+            {
+                "en": "Report cover only. The conclusion page was not published.",
+                "zh": "仅有报告封面。结论页未公开。",
+            },
+            sort_order=60,
+            status="incomplete",
+            number="NCT20034228B1-2",
+            issued_on="2020-08-28",
+            scope={"en": "BRP-37-7000", "zh": "BRP-37-7000"},
+        ),
+        _cert(
+            "kc",
+            "KC 62133-2",
+            {
+                "en": "The applicant is the Korean importer. Shanhe is named as the manufacturer. This is not a general Shanhe KC licence.",
+                "zh": "申请人是韩国进口商。山河被列为制造商。这不是山河的一般 KC 许可。",
+            },
+            sort_order=70,
+            status="historical",
+            number="CKC-2020-006658",
+            issued_on="2020-09-25",
+            scope={"en": "BRP-37-7000, for that Korean importer", "zh": "BRP-37-7000，针对该韩国进口商"},
+        ),
+        _cert(
+            "air-transport",
+            "Air transport identification",
+            {
+                "en": "Expired on 2020-12-31. Scope was BRP-37-7000 packed with PDA SD35. This is not a current air-transport approval.",
+                "zh": "2020-12-31 已过期。范围是与 PDA SD35 一起包装的 BRP-37-7000。不是现行的空运批准。",
+            },
+            sort_order=80,
+            status="expired",
+            number="PEKGZ202009034608GA060001",
+            issued_on="2020-09-03",
+            valid_until="2020-12-31",
+            scope={"en": "BRP-37-7000 packed with PDA SD35", "zh": "与 PDA SD35 一起包装的 BRP-37-7000"},
+        ),
+        _cert(
+            "rohs",
+            "RoHS (Directive 2011/65/EU)",
+            {
+                "en": "Pending evidence. A website claim is not a test report. This is not an Article 13 QR requirement.",
+                "zh": "证据待提供。网站上的表述不是检测报告。这不是第13条二维码信息的要求。",
+            },
+            sort_order=90,
+            status="pending",
+            scope={"en": "No Shanhe RoHS report on file", "zh": "没有在档的山河 RoHS 报告"},
+        ),
+        _cert(
+            "reach",
+            "REACH",
+            {
+                "en": "Pending evidence. A website claim is not a dossier.",
+                "zh": "证据待提供。网站上的表述不是卷宗。",
+            },
+            sort_order=100,
+            status="pending",
+            scope={"en": "No REACH dossier on file", "zh": "没有在档的 REACH 卷宗"},
+        ),
+        _cert(
+            "iso9001",
+            "ISO 9001:2015 / GB/T 19001-2016",
+            {
+                "en": "Organisation certificate. Expired. Not a product approval.",
+                "zh": "组织证书。已过期。不是产品认证。",
+            },
+            sort_order=110,
+            status="expired",
+            level="company",
+            number="19821QC0556R0S",
+            issued_on="2021-03-22",
+            valid_until="2024-03-21",
+            scope={"en": "Sales of lithium-ion batteries", "zh": "锂离子电池销售"},
+        ),
+        _cert(
+            "iso14001",
+            "ISO 14001:2015",
+            {
+                "en": "Organisation certificate. Expired. Not a product approval.",
+                "zh": "组织证书。已过期。不是产品认证。",
+            },
+            sort_order=120,
+            status="expired",
+            level="company",
+            number="U006619E0141R2M",
+            issued_on="2019-07-24",
+            valid_until="2022-07-16",
+            scope={"en": "Design and manufacture of lithium-ion batteries", "zh": "锂离子电池的设计与制造"},
+        ),
+        _cert(
+            "pse",
+            "PSE (METI) certificate of conformity",
+            {
+                "en": "2015 sample certificate for model PL2662141P, trade name SH, report MTI151008001RS. Not i9 and not BRP-37-7000.",
+                "zh": "2015 年样品证书，型号 PL2662141P，商标 SH，报告 MTI151008001RS。不是 i9，也不是 BRP-37-7000。",
+            },
+            sort_order=130,
+            status="historical",
+            number="MTI151008001CS",
+            issued_on="2015-10-27",
+            scope={"en": "PL2662141P only", "zh": "仅 PL2662141P"},
+        ),
+    ]
+
+
+def _cert(
+    cert_id: str,
+    name: str,
+    description: dict,
+    *,
+    placement: str = "marks",
+    sort_order: int = 0,
+    icon: str = "",
+    status: str = "pending",
+    level: str = "model",
+    number: str = "",
+    issued_on: str = "",
+    valid_until: str = "",
+    scope: dict | None = None,
+) -> dict:
     return {
-        "slug": "i9",
+        "id": cert_id,
+        "name": name,
+        "description": description,
+        "placement": placement,
+        "sort_order": sort_order,
+        "icon": icon,
+        "document": "",
+        "number": number,
+        "issued_on": issued_on,
+        "valid_until": valid_until,
+        "scope": scope or dict(_BLANK),
+        "status": status,
+        "level": level,
+    }
+
+
+def _product_i9() -> dict:
+    return _product(
+        slug="i9",
+        name={"en": "Lithium-ion battery pack", "zh": "锂离子电池组"},
+        brand={"en": "山河", "zh": "山河"},
+        model="i9",
+        category_code="",
+        category_suggested=False,
+        certification_ids=["separate-collection", "ce", "rohs", "reach"],
+    )
+
+
+def _product_brp() -> dict:
+    return _product(
+        slug="brp-37-7000",
+        name={"en": "Li-ion battery", "zh": "锂离子电池"},
+        brand={"en": "SH", "zh": "SH"},
+        model="BRP-37-7000",
+        category_code="portable",
+        category_suggested=True,
+        nominal_voltage="3.7 V",
+        rated_capacity="7000 mAh",
+        rated_energy="25.9 Wh",
+        weight="109.5 g",
+        dimensions="74.5 × 39.0 × 19.75 mm (L×W×T)",
+        appearance={"en": "Black prismatic", "zh": "黑色棱柱形"},
+        certification_ids=[
+            "separate-collection",
+            "ce",
+            "cb-iec62133",
+            "un38-3",
+            "msds",
+            "drop-1m2",
+            "kc",
+            "air-transport",
+            "rohs",
+            "reach",
+        ],
+    )
+
+
+def _product(**overrides) -> dict:
+    code = overrides.get("category_code") or ""
+    data = {
+        "slug": "",
         "published": True,
         "is_example": False,
-        "name": {"en": "Lithium-ion battery pack", "zh": "锂离子电池组"},
-        "brand": {"en": "山河", "zh": "山河"},
-        "category": _blank(),
+        "name": dict(_BLANK),
+        "brand": dict(_BLANK),
+        "category_code": "",
+        "category": dict(CATEGORIES[code]) if code in CATEGORIES else dict(_BLANK),
         "category_suggested": False,
-        "model": "i9",
+        "model": "",
         "iec_designation": "",
-        "place_of_origin": _blank(),
+        "place_of_origin": dict(_BLANK),
         "nominal_voltage": "",
         "rated_capacity": "",
         "rated_energy": "",
         "weight": "",
         "dimensions": "",
-        "appearance": _blank(),
-        "electrochemical_system": _blank(),
-        "hazardous_substances": _blank(),
-        "extinguishing_agents": _blank(),
-        "key_raw_materials": _blank(),
+        "appearance": dict(_BLANK),
+        "electrochemical_system": dict(_BLANK),
+        "hazardous_substances": dict(_BLANK),
+        "extinguishing_agents": dict(_BLANK),
+        "key_raw_materials": dict(_BLANK),
+        "heavy_metals": "pending",
         "test_reports": [],
+        "unit_code": "",
+        "made_on": "",
+        "doc_number": "",
+        "doc_issued_on": "",
+        "doc_signatory": "",
+        "doc_languages": "",
         "image": "",
         "doc_pdf": "",
-        "certification_ids": ["separate-collection"],
+        "certification_ids": [],
     }
-
-
-def _product_brp() -> dict:
-    return {
-        "slug": "brp-37-7000",
-        "published": True,
-        "is_example": False,
-        "name": {"en": "Li-ion battery", "zh": "锂离子电池"},
-        "brand": {"en": "SH", "zh": "SH"},
-        "category": {"en": "Portable battery", "zh": "便携式电池"},
-        "category_suggested": True,
-        "model": "BRP-37-7000",
-        "iec_designation": "",
-        "place_of_origin": _blank(),
-        "nominal_voltage": "3.7 V",
-        "rated_capacity": "7000 mAh",
-        "rated_energy": "25.9 Wh",
-        "weight": "109.5 g",
-        "dimensions": "74.5 × 39.0 × 19.75 mm (L×W×T)",
-        "appearance": {"en": "Black prismatic", "zh": "黑色棱柱形"},
-        "electrochemical_system": _blank(),
-        "hazardous_substances": _blank(),
-        "extinguishing_agents": _blank(),
-        "key_raw_materials": _blank(),
-        "test_reports": [
-            "IEC 62133-2:2017 CB certificate JPTUV-113635 (2020-08-04)",
-            "UN38.3 test summary NCT20034228B1-4",
-            "MSDS NCT20034228M1-1 (2020-08-28)",
-        ],
-        "image": "",
-        "doc_pdf": "",
-        "certification_ids": ["separate-collection", "cb"],
-    }
-
-
-def _blank() -> dict:
-    return {"en": "", "zh": ""}
+    data.update(overrides)
+    if data["category_code"] in CATEGORIES:
+        data["category"] = dict(CATEGORIES[data["category_code"]])
+    return data
 
 
 def _optional_asset(store: Store, name: str) -> str:
     path = ASSETS / name
-    if not path.is_file():
-        return ""
-    if sniff_image(path.read_bytes()) is None:
+    if not path.is_file() or sniff_image(path.read_bytes()) is None:
         return ""
     return _asset(store, name)
 

@@ -45,16 +45,13 @@
             <input id="brand_en" name="brand_en" type="text" value="{{ values.brand_en }}">
         </div>
     </div>
-    <div class="grid">
-        <div>
-            <label for="category_zh">欧盟电池类别（中文）</label>
-            <input id="category_zh" name="category_zh" type="text" value="{{ values.category_zh }}">
-        </div>
-        <div>
-            <label for="category_en">欧盟电池类别（English）</label>
-            <input id="category_en" name="category_en" type="text" value="{{ values.category_en }}">
-        </div>
-    </div>
+    <label for="category_code">欧盟电池类别</label>
+    <select id="category_code" name="category_code">
+        <option value="" {% if not values.category_code %}selected{% endif %}>未填写</option>
+        {% for code, label in categories.items() %}
+        <option value="{{ code }}" {% if values.category_code == code %}selected{% endif %}>{{ label.zh }} / {{ label.en }}</option>
+        {% endfor %}
+    </select>
     <label class="check"><input type="checkbox" name="category_suggested" value="1" {% if values.category_suggested %}checked{% endif %}> 类别为建议值（公开页标注“建议”）</label>
 
     <div class="grid">
@@ -102,11 +99,11 @@
     </div>
     <div class="grid">
         <div>
-            <label for="origin_zh">产地（中文）</label>
+            <label for="origin_zh">生产厂地址（中文）</label>
             <textarea id="origin_zh" name="origin_zh">{{ values.origin_zh }}</textarea>
         </div>
         <div>
-            <label for="origin_en">产地（English）</label>
+            <label for="origin_en">生产厂地址（English）</label>
             <textarea id="origin_en" name="origin_en">{{ values.origin_en }}</textarea>
         </div>
     </div>
@@ -140,8 +137,48 @@
             <textarea id="materials_en" name="materials_en">{{ values.materials_en }}</textarea>
         </div>
     </div>
-    <label for="test_reports">检测报告（每行一条，仅本型号）</label>
+    <label for="heavy_metals">镉 / 铅标志（第13条第5款）</label>
+    <select id="heavy_metals" name="heavy_metals">
+        <option value="pending" {% if values.heavy_metals == "pending" %}selected{% endif %}>物质数据尚未填写</option>
+        <option value="below_threshold" {% if values.heavy_metals == "below_threshold" %}selected{% endif %}>低于标注阈值</option>
+        <option value="cd" {% if values.heavy_metals == "cd" %}selected{% endif %}>需标注 Cd</option>
+        <option value="pb" {% if values.heavy_metals == "pb" %}selected{% endif %}>需标注 Pb</option>
+        <option value="cd_and_pb" {% if values.heavy_metals == "cd_and_pb" %}selected{% endif %}>需标注 Cd 和 Pb</option>
+    </select>
+    <p class="hint">没有检测证据时保持第一项。不要把符号当作装饰。</p>
+    <div class="grid">
+        <div>
+            <label for="unit_code">批次或序列号（可留给以后的单件二维码）</label>
+            <input id="unit_code" name="unit_code" type="text" value="{{ values.unit_code }}">
+        </div>
+        <div>
+            <label for="made_on">制造年月</label>
+            <input id="made_on" name="made_on" type="text" value="{{ values.made_on }}">
+        </div>
+    </div>
+    <p class="hint">型号页会说明这两项印在实物标签上。这里留空就不会把某个批次写进公开页。</p>
+    <label for="test_reports">其他检测报告（每行一条，仅本型号）</label>
     <textarea id="test_reports" name="test_reports">{{ values.test_reports }}</textarea>
+    <div class="grid">
+        <div>
+            <label for="doc_number">符合性声明编号</label>
+            <input id="doc_number" name="doc_number" type="text" value="{{ values.doc_number }}">
+        </div>
+        <div>
+            <label for="doc_issued_on">符合性声明日期</label>
+            <input id="doc_issued_on" name="doc_issued_on" type="text" value="{{ values.doc_issued_on }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="doc_signatory">签署人</label>
+            <input id="doc_signatory" name="doc_signatory" type="text" value="{{ values.doc_signatory }}">
+        </div>
+        <div>
+            <label for="doc_languages">声明语言</label>
+            <input id="doc_languages" name="doc_languages" type="text" value="{{ values.doc_languages }}">
+        </div>
+    </div>
 
     <label>适用认证</label>
     <p class="hint">从认证库勾选。改认证库里的图标或说明后，所有勾选了它的产品页会一起更新。</p>

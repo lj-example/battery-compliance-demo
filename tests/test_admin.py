@@ -57,10 +57,9 @@ def test_create_edit_unpublish_and_asset_upload(client):
             "slug": "pack-100",
             "published": "1",
             "model": "PACK-100",
-            "category_en": "Portable battery",
-            "category_zh": "便携式电池",
+            "category_code": "portable",
             "nominal_voltage": "3.6 V",
-            "certification_ids": ["cb", "separate-collection"],
+            "certification_ids": ["cb-iec62133", "separate-collection"],
         },
         files={"image": ("cell.png", _png(), "image/png")},
         follow_redirects=False,
@@ -156,7 +155,6 @@ def test_admin_shows_unknown_fields_blank(client, settings):
     assert 'value="3.7 V"' in brp
     assert 'value="7000 mAh"' in brp
     assert 'value="25.9 Wh"' in brp
-    assert "JPTUV-113635" in brp
     assert "待补充" not in brp
     checked = re.search(r'<input\b([^>]*name="category_suggested"[^>]*)>', brp)
     assert checked and "checked" in checked.group(1)

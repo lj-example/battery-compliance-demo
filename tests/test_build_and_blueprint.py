@@ -24,8 +24,9 @@ def test_cli_seeds_and_rebuilds(tmp_path, monkeypatch):
     subprocess.check_call([sys.executable, "-m", "app.build"], cwd=ROOT)
     assert (data / "company.json").is_file()
     assert (data / "certifications" / "separate-collection.json").is_file()
-    assert (data / "certifications" / "cb.json").is_file()
-    assert not (data / "certifications" / "ce.json").exists()
+    assert (data / "certifications" / "cb-iec62133.json").is_file()
+    ce = json.loads((data / "certifications" / "ce.json").read_text(encoding="utf-8"))
+    assert ce["status"] == "pending"
     assert (site / "p" / "i9" / "index.html").is_file()
     company = json.loads((data / "company.json").read_text(encoding="utf-8"))
     company["name"]["en"] = "KEEP-ME"

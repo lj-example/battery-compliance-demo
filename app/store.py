@@ -39,8 +39,12 @@ class Store:
         data["address"] = _bilingual(data.get("address"))
         data["footer_logo_alt"] = _bilingual(data.get("footer_logo_alt"))
         data["name"] = _company_name(data.get("name"))
-        for key in ("brand_name", "website", "email", "logo", "brand_logo", "footer_logo", "collection_pdf"):
+        for key in ("brand_name", "website", "email", "logo", "brand_logo", "footer_logo", "collection_pdf", "due_diligence_pdf"):
             data[key] = str(data.get(key) or "")
+        status = str(data.get("due_diligence_status") or "pending")
+        data["due_diligence_status"] = status if status in {"pending", "not_applicable", "published"} else "pending"
+        data["eu_representative"] = _party(data.get("eu_representative"))
+        data["importer"] = _party(data.get("importer"))
         return data
 
     def save_company(self, data: dict) -> None:
@@ -120,7 +124,7 @@ class Store:
     def used_uploads(self) -> set[str]:
         used: set[str] = set()
         company = self.load_company() or {}
-        for key in ("logo", "brand_logo", "footer_logo", "collection_pdf"):
+        for key in ("logo", "brand_logo", "footer_logo", "collection_pdf", "due_diligence_pdf"):
             if company.get(key):
                 used.add(company[key])
         for cert in self.list_certifications():
@@ -170,6 +174,14 @@ class Store:
             data["sort_order"] = 0
         data["icon"] = str(data.get("icon") or "")
         data["document"] = str(data.get("document") or "")
+        data["number"] = str(data.get("number") or "")
+        data["issued_on"] = str(data.get("issued_on") or "")
+        data["valid_until"] = str(data.get("valid_until") or "")
+        data["scope"] = _bilingual(data.get("scope"))
+        status = str(data.get("status") or "pending")
+        data["status"] = status if status in {"required", "pending", "historical", "expired", "incomplete"} else "pending"
+        level = str(data.get("level") or "model")
+        data["level"] = level if level in {"model", "company"} else "model"
         return data
 
     def _load_product(self, path: Path) -> dict:
@@ -185,6 +197,12 @@ class Store:
         data["weight"] = str(data.get("weight") or "")
         data["dimensions"] = str(data.get("dimensions") or "")
         data["category_suggested"] = bool(data.get("category_suggested", False))
+        code = str(data.get("category_code") or "")
+        data["category_code"] = code if code in {"portable", "lmt", "sli", "industrial", "ev"} else ""
+        metals = str(data.get("heavy_metals") or "pending")
+        data["heavy_metals"] = metals if metals in {"pending", "below_threshold", "cd", "pb", "cd_and_pb"} else "pending"
+        for key in ("doc_number", "doc_issued_on", "doc_signatory", "doc_languages", "unit_code", "made_on"):
+            data[key] = str(data.get(key) or "")
         for key in (
             "name",
             "brand",
@@ -207,6 +225,15 @@ class Store:
                 ids.append(text)
         data["certification_ids"] = ids
         return data
+
+
+def _party(value) -> dict:
+    value = value if isinstance(value, dict) else {}
+    return {
+        "name": _bilingual(value.get("name")),
+        "address": _bilingual(value.get("address")),
+        "email": str(value.get("email") or ""),
+    }
 
 
 def _company_name(value) -> dict:

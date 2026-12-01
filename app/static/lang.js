@@ -18,6 +18,15 @@
   var params = new URLSearchParams(window.location.search);
   setLang(params.get("lang") === "zh" ? "zh" : "en");
 
+  document.querySelectorAll("details.card-box").forEach(function (item) {
+    var summary = item.querySelector("summary");
+    if (!summary) return;
+    summary.setAttribute("aria-expanded", item.open ? "true" : "false");
+    item.addEventListener("toggle", function () {
+      summary.setAttribute("aria-expanded", item.open ? "true" : "false");
+    });
+  });
+
   var button = document.getElementById("langToggleBtn");
   if (!button) return;
   button.addEventListener("click", function () {
