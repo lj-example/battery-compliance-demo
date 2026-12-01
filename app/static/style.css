@@ -239,6 +239,15 @@ html[lang="zh"] p[data-lang="zh"],
 html[lang="en"] p[data-lang="en"] { display: block; }
 
 @media (max-width: 640px) {
-    .info-grid { grid-template-columns: 1fr; }
-    .mfr-row, .waste-row { flex-direction: column; align-items: flex-start; }
+    .mfr-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    .product-image-placeholder {
+        width: 88px;
+        height: 88px;
+        align-self: flex-start;
+    }
+    .info-value { overflow-wrap: break-word; }
 }

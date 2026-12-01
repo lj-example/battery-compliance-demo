@@ -279,7 +279,8 @@ def test_optional_switch_defaults_off_and_required_gap_is_admin_only(client):
     assert "#1a40ad" not in css
     assert "position: sticky" in css
     assert "min-height: 44px" in css
-    assert "grid-template-columns: 1fr" in css
+    assert "grid-template-columns: 2fr 3fr" in css
+    assert "grid-template-columns: 1fr" not in css
 
 
 def test_demo_product_shows_fictional_full_page(client):
