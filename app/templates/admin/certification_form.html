@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<form class="card" method="post" enctype="multipart/form-data" action="{{ action }}">
+    <h1>{{ heading }}</h1>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if certification %}
+    <label>标识</label>
+    <input type="text" value="{{ certification.id }}" readonly>
+    {% else %}
+    <label for="id">标识</label>
+    <input id="id" name="id" type="text" value="{{ values.id }}" placeholder="ce" required>
+    <p class="hint">小写字母、数字和连字符，创建后不变。例如 ce、rohs、separate-collection。</p>
+    {% endif %}
+    <label for="name">名称</label>
+    <input id="name" name="name" type="text" value="{{ values.name }}" required>
+    <div class="grid">
+        <div>
+            <label for="description_zh">说明（中文，可选）</label>
+            <textarea id="description_zh" name="description_zh">{{ values.description_zh }}</textarea>
+        </div>
+        <div>
+            <label for="description_en">说明（English，可选）</label>
+            <textarea id="description_en" name="description_en">{{ values.description_en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="sort_order">排序</label>
+            <input id="sort_order" name="sort_order" type="number" value="{{ values.sort_order }}">
+        </div>
+        <div>
+            <label for="placement">在公开页的位置</label>
+            <select id="placement" name="placement">
+                <option value="marks" {% if values.placement != "waste_icon" %}selected{% endif %}>认证标志区</option>
+                <option value="waste_icon" {% if values.placement == "waste_icon" %}selected{% endif %}>废电池收集图</option>
+            </select>
+        </div>
+    </div>
+    <label for="icon">标志图片</label>
+    {% if certification and certification.icon %}
+    <p><img class="thumb" src="/admin/uploads/{{ certification.icon[8:] }}" alt=""></p>
+    {% endif %}
+    <input id="icon" name="icon" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" {% if not certification %}required{% endif %}>
+    <label for="document">可选文档（PDF）</label>
+    <p class="hint">留给这个标志自己的证书，例如 CB 测试报告。型号的欧盟符合性声明请上传到产品，不要放在这里。</p>
+    {% if certification and certification.document %}
+    <p><a href="/admin/uploads/{{ certification.document[8:] }}">当前文档</a></p>
+    <label class="check"><input type="checkbox" name="remove_document" value="1"> 移除现有文档</label>
+    {% endif %}
+    <input id="document" name="document" type="file" accept="application/pdf">
+    <div class="row-actions">
+        <button type="submit">保存并重新生成全部产品页</button>
+        <a class="secondary" href="/admin/certifications">返回</a>
+    </div>
+</form>
+{% endblock %}

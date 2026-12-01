@@ -1,0 +1,129 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<form class="card" method="post" enctype="multipart/form-data" action="{{ action }}">
+    <h1>{{ heading }}</h1>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if product %}
+    <label>链接标识</label>
+    <input type="text" value="{{ product.slug }}" readonly>
+    <p class="hint">链接在创建后固定，已印出的二维码不会失效。</p>
+    {% else %}
+    <label for="slug">链接标识</label>
+    <input id="slug" name="slug" type="text" value="{{ values.slug }}" placeholder="example-18650" required>
+    <p class="hint">只用小写字母、数字和连字符。公开地址是 /p/链接标识/</p>
+    {% endif %}
+    <label class="check"><input type="checkbox" name="published" value="1" {% if values.published %}checked{% endif %}> 发布到公开页</label>
+
+    <div class="grid">
+        <div>
+            <label for="category_zh">类别（中文）</label>
+            <input id="category_zh" name="category_zh" type="text" value="{{ values.category_zh }}">
+        </div>
+        <div>
+            <label for="category_en">类别（English）</label>
+            <input id="category_en" name="category_en" type="text" value="{{ values.category_en }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="model">型号</label>
+            <input id="model" name="model" type="text" value="{{ values.model }}" required>
+        </div>
+        <div>
+            <label for="iec_designation">IEC 标识</label>
+            <input id="iec_designation" name="iec_designation" type="text" value="{{ values.iec_designation }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="origin_zh">产地（中文）</label>
+            <textarea id="origin_zh" name="origin_zh">{{ values.origin_zh }}</textarea>
+        </div>
+        <div>
+            <label for="origin_en">产地（English）</label>
+            <textarea id="origin_en" name="origin_en">{{ values.origin_en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="rated_capacity">额定容量</label>
+            <input id="rated_capacity" name="rated_capacity" type="text" value="{{ values.rated_capacity }}" placeholder="600 mAh / 3.6 V / 2.16 Wh">
+        </div>
+        <div>
+            <label for="weight">重量</label>
+            <input id="weight" name="weight" type="text" value="{{ values.weight }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="chemistry_zh">电化学体系（中文）</label>
+            <textarea id="chemistry_zh" name="chemistry_zh">{{ values.chemistry_zh }}</textarea>
+        </div>
+        <div>
+            <label for="chemistry_en">电化学体系（English）</label>
+            <textarea id="chemistry_en" name="chemistry_en">{{ values.chemistry_en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="hazard_zh">有害物质（中文）</label>
+            <textarea id="hazard_zh" name="hazard_zh">{{ values.hazard_zh }}</textarea>
+        </div>
+        <div>
+            <label for="hazard_en">有害物质（English）</label>
+            <textarea id="hazard_en" name="hazard_en">{{ values.hazard_en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="extinguisher_zh">灭火剂（中文）</label>
+            <textarea id="extinguisher_zh" name="extinguisher_zh">{{ values.extinguisher_zh }}</textarea>
+        </div>
+        <div>
+            <label for="extinguisher_en">灭火剂（English）</label>
+            <textarea id="extinguisher_en" name="extinguisher_en">{{ values.extinguisher_en }}</textarea>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="materials_zh">关键原材料（中文）</label>
+            <textarea id="materials_zh" name="materials_zh">{{ values.materials_zh }}</textarea>
+        </div>
+        <div>
+            <label for="materials_en">关键原材料（English）</label>
+            <textarea id="materials_en" name="materials_en">{{ values.materials_en }}</textarea>
+        </div>
+    </div>
+
+    <label>适用认证</label>
+    <p class="hint">从认证库勾选。改认证库里的图标或说明后，所有勾选了它的产品页会一起更新。</p>
+    {% for cert in certifications %}
+    <label class="check">
+        <input type="checkbox" name="certification_ids" value="{{ cert.id }}" {% if cert.id in selected_ids %}checked{% endif %}>
+        {{ cert.name }}（{{ "废电池收集图" if cert.placement == "waste_icon" else "认证标志" }}）
+    </label>
+    {% else %}
+    <p class="hint">认证库是空的，可以先去添加。</p>
+    {% endfor %}
+
+    <label for="image">产品图片</label>
+    {% if product and product.image %}
+    <p><img class="thumb" src="/admin/uploads/{{ product.image[8:] }}" alt=""></p>
+    <label class="check"><input type="checkbox" name="remove_image" value="1"> 移除现有图片</label>
+    {% endif %}
+    <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
+
+    <label for="doc_pdf">本型号欧盟符合性声明 DoC（PDF）</label>
+    <p class="hint">DoC 按型号保存。废电池收集说明在「公司信息」里，全型号共用。认证证书放在认证库条目上。</p>
+    {% if product and product.doc_pdf %}
+    <p><a href="/admin/uploads/{{ product.doc_pdf[8:] }}">当前 DoC</a></p>
+    <label class="check"><input type="checkbox" name="remove_doc" value="1"> 移除现有 DoC</label>
+    {% endif %}
+    <input id="doc_pdf" name="doc_pdf" type="file" accept="application/pdf">
+
+    <div class="row-actions">
+        <button type="submit">保存并重新生成</button>
+        <a class="secondary" href="/admin/products">返回</a>
+    </div>
+</form>
+{% endblock %}

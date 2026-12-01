@@ -1,0 +1,247 @@
+"""JSON records and uploads on the local filesystem. Writes are atomic."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import uuid
+from pathlib import Path
+
+from app.uploads import CONTENT_EXT
+
+
+class Store:
+    def __init__(self, data_dir: Path):
+        self.root = Path(data_dir)
+        self.uploads = self.root / "uploads"
+        self.certifications = self.root / "certifications"
+        self.products = self.root / "products"
+
+    def ensure(self) -> None:
+        for path in (self.root, self.uploads, self.certifications, self.products):
+            path.mkdir(parents=True, exist_ok=True)
+
+    def is_empty(self) -> bool:
+        if (self.root / "company.json").is_file():
+            return False
+        if any(self.certifications.glob("*.json")):
+            return False
+        if any(self.products.glob("*.json")):
+            return False
+        return True
+
+    def load_company(self) -> dict | None:
+        path = self.root / "company.json"
+        if not path.is_file():
+            return None
+        data = _read_json(path)
+        data["address"] = _bilingual(data.get("address"))
+        data["footer_logo_alt"] = _bilingual(data.get("footer_logo_alt"))
+        for key in ("name", "brand_name", "website", "email", "logo", "brand_logo", "footer_logo", "collection_pdf"):
+            data[key] = str(data.get(key) or "")
+        return data
+
+    def save_company(self, data: dict) -> None:
+        _atomic_write_text(self.root / "company.json", _dump(data))
+
+    def list_certifications(self) -> list[dict]:
+        rows = []
+        for path in self.certifications.glob("*.json"):
+            if path.name.startswith("."):
+                continue
+            rows.append(self._load_cert(path))
+        rows.sort(key=lambda row: (int(row.get("sort_order") or 0), row["id"]))
+        return rows
+
+    def get_certification(self, cert_id: str) -> dict | None:
+        path = self._cert_path(cert_id)
+        if path is None or not path.is_file():
+            return None
+        return self._load_cert(path)
+
+    def save_certification(self, data: dict) -> None:
+        cert_id = str(data["id"])
+        path = self._cert_path(cert_id)
+        if path is None:
+            raise ValueError("invalid certification id")
+        _atomic_write_text(path, _dump(data))
+
+    def delete_certification(self, cert_id: str) -> None:
+        path = self._cert_path(cert_id)
+        if path is not None and path.is_file():
+            path.unlink()
+
+    def list_products(self) -> list[dict]:
+        rows = []
+        for path in self.products.glob("*.json"):
+            if path.name.startswith("."):
+                continue
+            rows.append(self._load_product(path))
+        rows.sort(key=lambda row: (row.get("model") or "", row["slug"]))
+        return rows
+
+    def get_product(self, slug: str) -> dict | None:
+        path = self._product_path(slug)
+        if path is None or not path.is_file():
+            return None
+        return self._load_product(path)
+
+    def save_product(self, data: dict) -> None:
+        slug = str(data["slug"])
+        path = self._product_path(slug)
+        if path is None:
+            raise ValueError("invalid product slug")
+        _atomic_write_text(path, _dump(data))
+
+    def save_upload(self, data: bytes, content_type: str) -> str:
+        ext = CONTENT_EXT.get(content_type)
+        if not ext:
+            raise ValueError("unsupported content type")
+        name = uuid.uuid4().hex + ext
+        atomic_write_bytes(self.uploads / name, data)
+        return f"uploads/{name}"
+
+    def resolve_upload(self, rel: str) -> Path | None:
+        rel = str(rel or "")
+        if not rel.startswith("uploads/"):
+            return None
+        name = rel[len("uploads/") :]
+        if not name or "/" in name or "\\" in name or name.startswith("."):
+            return None
+        path = (self.uploads / name).resolve()
+        try:
+            path.relative_to(self.uploads.resolve())
+        except ValueError:
+            return None
+        return path
+
+    def used_uploads(self) -> set[str]:
+        used: set[str] = set()
+        company = self.load_company() or {}
+        for key in ("logo", "brand_logo", "footer_logo", "collection_pdf"):
+            if company.get(key):
+                used.add(company[key])
+        for cert in self.list_certifications():
+            for key in ("icon", "document"):
+                if cert.get(key):
+                    used.add(cert[key])
+        for product in self.list_products():
+            for key in ("image", "doc_pdf"):
+                if product.get(key):
+                    used.add(product[key])
+        return used
+
+    def drop_upload_if_unused(self, rel: str) -> None:
+        if not rel or rel in self.used_uploads():
+            return
+        path = self.resolve_upload(rel)
+        if path is not None and path.is_file():
+            path.unlink()
+
+    def products_using_certification(self, cert_id: str) -> list[str]:
+        slugs = []
+        for product in self.list_products():
+            if cert_id in (product.get("certification_ids") or []):
+                slugs.append(product["slug"])
+        return slugs
+
+    def _cert_path(self, cert_id: str) -> Path | None:
+        if not _safe_id(cert_id):
+            return None
+        return self.certifications / f"{cert_id}.json"
+
+    def _product_path(self, slug: str) -> Path | None:
+        if not _safe_id(slug):
+            return None
+        return self.products / f"{slug}.json"
+
+    def _load_cert(self, path: Path) -> dict:
+        data = _read_json(path)
+        data["id"] = path.stem
+        data["name"] = str(data.get("name") or "")
+        data["description"] = _bilingual(data.get("description"))
+        placement = str(data.get("placement") or "marks")
+        data["placement"] = placement if placement in {"marks", "waste_icon"} else "marks"
+        try:
+            data["sort_order"] = int(data.get("sort_order") or 0)
+        except (TypeError, ValueError):
+            data["sort_order"] = 0
+        data["icon"] = str(data.get("icon") or "")
+        data["document"] = str(data.get("document") or "")
+        return data
+
+    def _load_product(self, path: Path) -> dict:
+        data = _read_json(path)
+        data["slug"] = path.stem
+        data["published"] = bool(data.get("published", True))
+        data["is_example"] = bool(data.get("is_example", False))
+        data["model"] = str(data.get("model") or "")
+        data["iec_designation"] = str(data.get("iec_designation") or "")
+        data["rated_capacity"] = str(data.get("rated_capacity") or "")
+        data["weight"] = str(data.get("weight") or "")
+        for key in (
+            "category",
+            "place_of_origin",
+            "electrochemical_system",
+            "hazardous_substances",
+            "extinguishing_agents",
+            "key_raw_materials",
+        ):
+            data[key] = _bilingual(data.get(key))
+        data["image"] = str(data.get("image") or "")
+        data["doc_pdf"] = str(data.get("doc_pdf") or "")
+        ids = []
+        for item in data.get("certification_ids") or []:
+            text = str(item)
+            if _safe_id(text) and text not in ids:
+                ids.append(text)
+        data["certification_ids"] = ids
+        return data
+
+
+def _bilingual(value) -> dict:
+    if isinstance(value, dict):
+        return {"en": str(value.get("en") or ""), "zh": str(value.get("zh") or "")}
+    if value:
+        text = str(value)
+        return {"en": text, "zh": text}
+    return {"en": "", "zh": ""}
+
+
+def _safe_id(value: str) -> bool:
+    if not value or len(value) > 80:
+        return False
+    return all(char.islower() or char.isdigit() or char == "-" for char in value) and not value.startswith("-") and not value.endswith("-") and "--" not in value
+
+
+def _dump(data: dict) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    atomic_write_bytes(path, text.encode("utf-8"))
+
+
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    directory = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
