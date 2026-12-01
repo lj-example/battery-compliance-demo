@@ -668,6 +668,7 @@ async def _save_product(request: Request, slug: str | None):
         if current:
             for key in (
                 "is_demo",
+                "demo_fields",
                 "reveal_cert_ids",
                 "mercury_status",
                 "cadmium_status",

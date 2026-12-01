@@ -5,10 +5,10 @@
 {% macro label(en, zh) -%}
 <span data-lang="en">{{ en }}</span><span data-lang="zh">{{ zh }}</span>
 {%- endmacro %}
-{% macro row_mono(en, zh, value) -%}
+{% macro row_mono(en, zh, value, demo_key="") -%}
 {% if value %}
 <div class="info-label">{{ label(en, zh) }}</div>
-<div class="info-value">{{ value }}</div>
+<div class="info-value">{{ value }}{% if demo_key and demo_key in product.demo_fields %} <span class="field-demo">{{ label("Demo data", "演示数据") }}</span>{% endif %}</div>
 {% endif %}
 {%- endmacro %}
 {% macro row_bi(en, zh, pair) -%}
@@ -70,8 +70,8 @@
                 {% if product.category_suggested %}<span data-lang="en"> (suggested)</span><span data-lang="zh">（建议）</span>{% endif %}
             </div>
             {% endif %}
-            {{ row_mono("Batch:", "批次：", product.unit_code) }}
-            {{ row_mono("Manufacture date:", "生产年月：", product.made_on) }}
+            {{ row_mono("Batch:", "批次：", product.unit_code, "unit_code") }}
+            {{ row_mono("Manufacture date:", "生产年月：", product.made_on, "made_on") }}
             {{ row_bi("Origin:", "产地：", product.place_of_origin) }}
         </div>
     </div>

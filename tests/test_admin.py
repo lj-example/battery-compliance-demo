@@ -196,4 +196,6 @@ def test_admin_shows_unknown_fields_blank(client, settings):
     public = client.get("/p/i9/").text
     assert "待补充" not in public
     assert "To be provided" not in public
+    assert "DEMO-LOT-I9" in public
+    assert public.count('class="field-demo"') == 2
     assert "法规必填缺" in page
