@@ -30,6 +30,42 @@ def test_cli_seeds_and_rebuilds(tmp_path, monkeypatch):
     assert "EXAMPLE-INR18650-3500" in (site / "p" / "example-18650" / "index.html").read_text(encoding="utf-8")
 
 
+REQUIRED_IN_GIT = (
+    "app/templates/site/base.html",
+    "app/templates/site/product.html",
+    "app/templates/site/home.html",
+    "app/templates/site/notice.html",
+    "app/static/style.css",
+    "app/static/lang.js",
+    "app/static/admin.css",
+    "app/seed_assets/factory.png",
+    "app/seed_assets/placeholder-eu-doc.pdf",
+    ".python-version",
+)
+
+
+def test_app_files_are_tracked_and_not_gitignored():
+    """A bare `site/` gitignore rule previously dropped app/templates/site/."""
+    tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+    missing = [path for path in REQUIRED_IN_GIT if path not in tracked or not (ROOT / path).is_file()]
+    assert missing == []
+    ignored = subprocess.run(
+        ["git", "check-ignore", "--", *REQUIRED_IN_GIT],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert ignored.returncode == 1, ignored.stdout
+
+
+def test_python_version_is_pinned_to_3_12():
+    assert (ROOT / ".python-version").read_text(encoding="utf-8").strip() == "3.12.3"
+    assert (ROOT / "runtime.txt").read_text(encoding="utf-8").strip() == "python-3.12.3"
+    document = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+    env = {item["key"]: item.get("value") for item in document["services"][0]["envVars"]}
+    assert env["PYTHON_VERSION"] == "3.12.3"
+
+
 def test_runtime_deps_have_no_database():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
     assert "sqlalchemy" not in requirements

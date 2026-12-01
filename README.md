@@ -117,7 +117,7 @@ DATA_DIR=/var/lib/battery-compliance/data ./scripts/backup-data.sh /var/backups/
 3. 创建时按提示填写 `ADMIN_USERNAME`、`ADMIN_PASSWORD`、`PUBLIC_BASE_URL`。`SESSION_SECRET` 由 Render 生成。`PUBLIC_BASE_URL` 填服务分配到的地址，例如 `https://battery-compliance.onrender.com`，不要末尾斜杠。
 4. 部署完成后打开 `/health`，应返回 `{"status":"ok"}`。再打开 `/admin/` 登录，检查示例页 `/p/example-aaa600/`。
 
-服务监听 `0.0.0.0:$PORT`。健康检查路径是 `/health`。
+服务监听 `0.0.0.0:$PORT`。健康检查路径是 `/health`。Python 固定为 3.12.3：`render.yaml` 里的 `PYTHON_VERSION`，以及仓库根目录的 `.python-version`。不设置的话，2026-11-03 之后新建的 Render 服务会用 3.14。
 
 **免费套餐的磁盘是临时的。** 不挂持久磁盘时，重新部署或重启后，后台做过的修改会消失。数据目录如果是空的，进程会重新写入示例数据并生成页面。免费实例空闲一段时间后会休眠，下次打开要等它醒来。
 
