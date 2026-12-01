@@ -41,7 +41,7 @@ def prepare(settings: Settings) -> None:
     store.ensure()
     if store.is_empty():
         seed_store(store)
-        log.info("Seeded example company, certifications, and products in %s", settings.data_dir)
+        log.info("Seeded company, certifications, and products in %s", settings.data_dir)
     build_site(settings)
 
 
@@ -93,7 +93,13 @@ def build_site(settings: Settings) -> None:
         _write_text(destination, html)
 
     home_items = [
-        {"slug": product["slug"], "model": product["model"], "category": product["category"]}
+        {
+            "slug": product["slug"],
+            "model": product["model"],
+            "name": product["name"],
+            "category": product["category"],
+            "category_suggested": bool(product.get("category_suggested")),
+        }
         for product in published
     ]
     _write_text(
@@ -117,7 +123,7 @@ def build_site(settings: Settings) -> None:
 def _referenced_uploads(company: dict, certifications: list[dict], published: list[dict]) -> set[str]:
     by_id = {item["id"]: item for item in certifications}
     refs: set[str] = set()
-    for key in ("logo", "brand_logo", "footer_logo", "collection_pdf"):
+    for key in ("logo", "brand_logo", "footer_logo", "collection_pdf", "due_diligence_pdf"):
         if company.get(key):
             refs.add(company[key])
     for product in published:
@@ -140,12 +146,15 @@ def _copy_chrome(assets: Path) -> None:
     _write_bytes(assets / "lang.js", (STATIC / "lang.js").read_bytes())
     for name in CHROME_ICONS:
         _write_bytes(assets / "icons" / name, (STATIC / "icons" / name).read_bytes())
+    brand = STATIC / "brand" / "sh-logo-cropped.png"
+    if brand.is_file():
+        _write_bytes(assets / "brand" / "sh-logo-cropped.png", brand.read_bytes())
 
 
 def _empty_company() -> dict:
     blank = {"en": "", "zh": ""}
     return {
-        "name": "",
+        "name": {"en": "", "zh": ""},
         "brand_name": "",
         "address": dict(blank),
         "website": "",
@@ -155,6 +164,10 @@ def _empty_company() -> dict:
         "brand_logo": "",
         "footer_logo": "",
         "collection_pdf": "",
+        "eu_representative": {"name": dict(blank), "address": dict(blank), "email": ""},
+        "importer": {"name": dict(blank), "address": dict(blank), "email": ""},
+        "due_diligence_status": "pending",
+        "due_diligence_pdf": "",
     }
 
 

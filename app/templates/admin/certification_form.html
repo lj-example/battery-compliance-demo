@@ -25,6 +25,49 @@
     </div>
     <div class="grid">
         <div>
+            <label for="number">证书编号</label>
+            <input id="number" name="number" type="text" value="{{ values.number }}">
+        </div>
+        <div>
+            <label for="status">状态</label>
+            <select id="status" name="status">
+                <option value="pending" {% if values.status == "pending" %}selected{% endif %}>待提供</option>
+                <option value="required" {% if values.status == "required" %}selected{% endif %}>法规要求的标志</option>
+                <option value="historical" {% if values.status == "historical" %}selected{% endif %}>在档（历史记录）</option>
+                <option value="expired" {% if values.status == "expired" %}selected{% endif %}>已过期</option>
+                <option value="incomplete" {% if values.status == "incomplete" %}selected{% endif %}>仅有封面</option>
+            </select>
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="issued_on">出具日期</label>
+            <input id="issued_on" name="issued_on" type="text" value="{{ values.issued_on }}">
+        </div>
+        <div>
+            <label for="valid_until">有效期至</label>
+            <input id="valid_until" name="valid_until" type="text" value="{{ values.valid_until }}">
+        </div>
+    </div>
+    <div class="grid">
+        <div>
+            <label for="scope_zh">范围（中文）</label>
+            <textarea id="scope_zh" name="scope_zh">{{ values.scope_zh }}</textarea>
+        </div>
+        <div>
+            <label for="scope_en">范围（English）</label>
+            <textarea id="scope_en" name="scope_en">{{ values.scope_en }}</textarea>
+        </div>
+    </div>
+    <label class="check"><input type="checkbox" name="show_on_public" value="1" {% if values.show_on_public %}checked{% endif %}> 在公开页显示这张证书卡片</label>
+    <p class="hint">默认不显示。状态为「已过期」时，即使勾选也不会出现在公开页。单独收集标志在废电池一节展示，不靠这张卡片。</p>
+    <label for="level">层级</label>
+    <select id="level" name="level">
+        <option value="model" {% if values.level != "company" %}selected{% endif %}>型号（需在产品上勾选）</option>
+        <option value="company" {% if values.level == "company" %}selected{% endif %}>公司层级（仍需勾选公开显示，且不能是已过期）</option>
+    </select>
+    <div class="grid">
+        <div>
             <label for="sort_order">排序</label>
             <input id="sort_order" name="sort_order" type="number" value="{{ values.sort_order }}">
         </div>
@@ -40,7 +83,7 @@
     {% if certification and certification.icon %}
     <p><img class="thumb" src="/admin/uploads/{{ certification.icon[8:] }}" alt=""></p>
     {% endif %}
-    <input id="icon" name="icon" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" {% if not certification %}required{% endif %}>
+    <input id="icon" name="icon" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
     <label for="document">可选文档（PDF）</label>
     <p class="hint">留给这个标志自己的证书，例如 CB 测试报告。型号的欧盟符合性声明请上传到产品，不要放在这里。</p>
     {% if certification and certification.document %}

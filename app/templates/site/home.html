@@ -2,19 +2,26 @@
 {% block main %}
 <section class="card-box">
     <p class="home-intro">
-        <span data-lang="en">Scan the QR code on a battery label to open that model's compliance page. Batch number and production date are printed on the label and are not published here.</span>
-        <span data-lang="zh">扫描电池标签上的二维码，即可打开对应型号的合规信息页。批次号和生产日期印在标签上，不在本页公布。</span>
+        <span data-lang="en">Scan the QR code on a battery label to open that model's compliance page. The batch or serial number, and the month and year of manufacture, are printed on the physical label.</span>
+        <span data-lang="zh">扫描电池标签上的二维码，即可打开对应型号的合规信息页。批次号或序列号，以及制造的年月，印在实物标签上。</span>
     </p>
     <p class="home-intro"><a href="/admin/">工作人员入口</a></p>
     {% if products %}
     <ul class="home-list">
         {% for product in products %}
         <li>
-            <a href="/p/{{ product.slug }}/">{{ product.model }}</a>
+            <a href="/p/{{ product.slug }}/">
+                {% if product.name.en or product.name.zh %}
+                <span data-lang="en">{{ product.name.en or product.name.zh }}</span>
+                <span data-lang="zh">{{ product.name.zh or product.name.en }}</span>
+                <span aria-hidden="true"> · </span>
+                {% endif %}
+                {{ product.model }}
+            </a>
             {% if product.category.en or product.category.zh %}
             <div class="info-label">
-                <span data-lang="en">{{ product.category.en or product.category.zh }}</span>
-                <span data-lang="zh">{{ product.category.zh or product.category.en }}</span>
+                <span data-lang="en">{{ product.category.en or product.category.zh }}{% if product.category_suggested %} (suggested){% endif %}</span>
+                <span data-lang="zh">{{ product.category.zh or product.category.en }}{% if product.category_suggested %}（建议）{% endif %}</span>
             </div>
             {% endif %}
         </li>
