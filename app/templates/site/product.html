@@ -4,30 +4,11 @@
 {%- if en or zh -%}<span data-lang="en">{{ en or zh }}</span><span data-lang="zh">{{ zh or en }}</span>{%- endif -%}
 {%- endmacro %}
 
-{% macro pending() -%}
-<span class="pending" data-lang="en">To be provided</span><span class="pending" data-lang="zh">待补充</span>
-{%- endmacro %}
-
-{% macro pending_doc() -%}
-<span class="pending" data-lang="en">Pending</span><span class="pending" data-lang="zh">待提供</span>
-{%- endmacro %}
-
-{% macro show_bi(pair) -%}
-{%- if pair.en or pair.zh -%}{{ bi(pair.en, pair.zh) }}{%- else -%}{{ pending() }}{%- endif -%}
-{%- endmacro %}
-
-{% macro show_mono(value) -%}
-{%- if value -%}{{ value }}{%- else -%}{{ pending() }}{%- endif -%}
-{%- endmacro %}
-
-{% macro row_always_bi(label_en, label_zh, pair) -%}
+{% macro row(label_en, label_zh, value) -%}
+{% if value %}
 <div class="info-label">{{ bi(label_en, label_zh) }}</div>
-<div class="info-value">{{ show_bi(pair) }}</div>
-{%- endmacro %}
-
-{% macro row_always_mono(label_en, label_zh, value) -%}
-<div class="info-label">{{ bi(label_en, label_zh) }}</div>
-<div class="info-value">{{ show_mono(value) }}</div>
+<div class="info-value">{{ value }}</div>
+{% endif %}
 {%- endmacro %}
 
 {% macro row_bi(label_en, label_zh, pair) -%}
@@ -41,173 +22,194 @@
 {%- if party.name.en or party.name.zh or party.address.en or party.address.zh or party.email -%}1{%- endif -%}
 {%- endmacro %}
 
-{% macro icon(name) -%}
-{% if name == "building" %}
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V8l8-4 8 4v13"/><path d="M9 21v-6h6v6"/><path d="M9 10h.01M15 10h.01M12 10h.01M9 14h.01M15 14h.01"/></svg>
-{% elif name == "suitcase" %}
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-{% elif name == "document" %}
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v6h6M8 13h8M8 17h6"/></svg>
-{% elif name == "warning" %}
-<svg class="icon icon-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
-{% elif name == "cubes" %}
-<svg class="icon icon-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg>
-{% elif name == "trash" %}
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7v13h10V7"/></svg>
-{% endif %}
-{%- endmacro %}
-
 {% block main %}
-<section class="card-box" data-section="product-identification">
-    <div class="card-title">{{ icon("suitcase") }}<span>{{ bi("Product identification", "产品识别") }}</span></div>
-    <div class="info-grid">
-        {{ row_always_bi("Name:", "名称：", view.product.name) }}
-        {{ row_always_mono("Model:", "型号：", view.product.model) }}
-        {{ row_always_bi("Brand:", "品牌：", view.product.brand) }}
-        <div class="info-label">{{ bi("Category:", "类别：") }}</div>
-        <div class="info-value">
-            {{ show_bi(view.product.category) }}
-            {% if view.product.category_suggested and (view.product.category.en or view.product.category.zh) %}
-            <span class="suggested" data-lang="en">(suggested)</span><span class="suggested" data-lang="zh">（建议）</span>
-            {% endif %}
-        </div>
-        {% if view.product.unit_code %}
-        {{ row_always_mono("Batch or serial:", "批次或序列号：", view.product.unit_code) }}
-        {% endif %}
-        {% if view.product.made_on %}
-        {{ row_always_mono("Month and year of manufacture:", "制造年月：", view.product.made_on) }}
-        {% endif %}
-    </div>
-    <p class="helper">{{ bi("The batch or serial number, and the month and year of manufacture, are printed on the physical label.", "批次号或序列号，以及制造的年月，印在实物标签上。") }}</p>
-</section>
-
-<section class="card-box" data-section="manufacturer">
-    <div class="card-title">{{ icon("building") }}<span>{{ bi("Manufacturer", "制造商") }}</span></div>
-    <div class="mfr-row">
+<section class="hero card-box" data-section="product-identification">
+    <div class="hero-brand">
         {% if view.company.logo %}
-        <div class="product-image-placeholder">
-            <img src="{{ asset(view.company.logo) }}" alt="">
-        </div>
+        <img class="brand-mark" src="{{ asset(view.company.logo) }}" alt="">
         {% endif %}
-        <div class="info-grid">
-            {{ row_always_bi("Manufacturer:", "制造商：", view.company.name) }}
-            {{ row_always_bi("Postal address:", "通讯地址：", view.company.address) }}
-            {{ row_always_bi("Place of manufacture:", "生产厂：", view.product.place_of_origin) }}
-            <div class="info-label">{{ bi("Email:", "邮箱：") }}</div>
-            <div class="info-value">{% if view.company.email %}<a href="mailto:{{ view.company.email }}">{{ view.company.email }}</a>{% else %}{{ pending() }}{% endif %}</div>
-            <div class="info-label">{{ bi("Website:", "网页：") }}</div>
-            <div class="info-value">{% if view.company.website %}<a href="{{ view.company.website }}" target="_blank" rel="noopener noreferrer">{{ view.company.website }}</a>{% else %}{{ pending() }}{% endif %}</div>
-            {% if filled_party(view.company.eu_representative) %}
-            {{ row_always_bi("EU authorised representative:", "欧盟授权代表：", view.company.eu_representative.name) }}
-            {{ row_bi("Representative address:", "授权代表地址：", view.company.eu_representative.address) }}
-            {% if view.company.eu_representative.email %}
-            <div class="info-label">{{ bi("Representative email:", "授权代表邮箱：") }}</div>
-            <div class="info-value"><a href="mailto:{{ view.company.eu_representative.email }}">{{ view.company.eu_representative.email }}</a></div>
+        <div>
+            {% if view.product.brand.en or view.product.brand.zh %}
+            <div class="eyebrow">{{ bi(view.product.brand.en, view.product.brand.zh) }}</div>
             {% endif %}
+            <h2 class="hero-title">{{ view.product.model }}</h2>
+            {% if view.product.name.en or view.product.name.zh %}
+            <p class="hero-name">{{ bi(view.product.name.en, view.product.name.zh) }}</p>
             {% endif %}
-            {% if filled_party(view.company.importer) %}
-            {{ row_always_bi("Importer:", "进口商：", view.company.importer.name) }}
-            {{ row_bi("Importer address:", "进口商地址：", view.company.importer.address) }}
-            {% if view.company.importer.email %}
-            <div class="info-label">{{ bi("Importer email:", "进口商邮箱：") }}</div>
-            <div class="info-value"><a href="mailto:{{ view.company.importer.email }}">{{ view.company.importer.email }}</a></div>
-            {% endif %}
+            {% if view.product.category.en or view.product.category.zh %}
+            <p class="hero-category">
+                {{ bi(view.product.category.en, view.product.category.zh) }}
+                {% if view.product.category_suggested %}<span class="suggested" data-lang="en">(suggested)</span><span class="suggested" data-lang="zh">（建议）</span>{% endif %}
+            </p>
             {% endif %}
         </div>
     </div>
-</section>
-
-<section class="card-box" data-section="technical-data">
-    <div class="card-title">{{ icon("document") }}<span>{{ bi("Technical data", "技术数据") }}</span></div>
+    <p class="helper">{{ bi("Any batch or serial number, and the month and year of manufacture, on this page are examples. The physical label is the one that applies.", "本页若写出批次或生产月份，只作为示例。具体以实物标签为准。") }}</p>
+    {% if view.product.unit_code or view.product.made_on %}
     <div class="info-grid">
-        {{ row_always_mono("Weight:", "重量：", view.product.weight) }}
-        {{ row_always_mono("Capacity:", "容量：", view.product.rated_capacity) }}
-        {{ row_always_bi("Chemistry:", "电化学体系：", view.product.electrochemical_system) }}
-    </div>
-</section>
-
-<section class="card-box" data-section="hazard-safety">
-    <div class="card-title">{{ icon("warning") }}<span>{{ bi("Hazardous substances and safety", "有害物质与安全") }}</span></div>
-    <div class="info-grid">
-        {{ row_always_bi("Hazardous substances other than mercury, cadmium and lead:", "除汞、镉、铅以外的有害物质：", view.product.hazardous_substances) }}
-        {{ row_always_bi("Usable extinguishing agent:", "可用灭火剂：", view.product.extinguishing_agents) }}
-        {% if view.product.heavy_metals in ["cd", "pb", "cd_and_pb"] %}
-        <div class="info-label">{{ bi("Heavy-metal marks (Art. 13(5)):", "重金属标志（第13条第5款）：") }}</div>
-        <div class="info-value">
-            {% if view.product.heavy_metals in ["cd", "cd_and_pb"] %}<span class="metal-mark">Cd</span>{% endif %}
-            {% if view.product.heavy_metals in ["pb", "cd_and_pb"] %}<span class="metal-mark">Pb</span>{% endif %}
-        </div>
-        {% endif %}
-    </div>
-</section>
-
-<section class="card-box" data-section="critical-raw-materials">
-    <div class="card-title">{{ icon("cubes") }}<span>{{ bi("Critical raw materials", "关键原材料") }}</span></div>
-    <p class="helper">{{ bi("Present above 0.1 % weight by weight, from the EU critical raw materials list (Regulation (EU) 2024/1252, Annex II).", "质量分数超过 0.1% 的欧盟关键原材料（法规 (EU) 2024/1252 附件 II）。") }}</p>
-    <div class="info-grid">
-        {{ row_always_bi("Critical raw materials:", "关键原材料：", view.product.key_raw_materials) }}
-    </div>
-</section>
-
-<section class="card-box" data-section="separate-collection">
-    <div class="card-title">{{ icon("trash") }}<span>{{ bi("Waste batteries", "废电池") }}</span></div>
-    <div class="waste-row">
-        <div class="waste-text">
-            {% for block in view.waste_blocks %}
-            <section class="waste-block" data-waste="{{ block.id }}">
-                <h3>{{ bi(block.title_en, block.title_zh) }}</h3>
-                <p>{{ bi(block.body_en, block.body_zh) }}</p>
-                {% if block.id == "c" and view.company.collection_pdf %}
-                <a class="doc-button" href="{{ asset(view.company.collection_pdf) }}" download>{{ bi("Collection guide (PDF)", "收集说明 (PDF)") }}</a>
-                {% endif %}
-            </section>
-            {% endfor %}
-            {% if view.waste_icon and (view.waste_icon.description.en or view.waste_icon.description.zh) %}
-            <p class="waste-note">{{ bi(view.waste_icon.description.en, view.waste_icon.description.zh) }}</p>
-            {% endif %}
-        </div>
-        {% if view.waste_icon %}
-        <img class="waste-icon" src="{{ asset(view.waste_icon.icon) }}" alt="{{ view.waste_icon.name }}">
-        {% else %}
-        <img class="waste-icon" src="/assets/icons/getrennteSammlung.jpg" alt="Separate collection">
-        {% endif %}
-    </div>
-</section>
-
-<section class="card-box" data-section="declaration-of-conformity">
-    <div class="card-title">{{ icon("document") }}<span>{{ bi("EU Declaration of Conformity", "欧盟符合性声明") }}</span></div>
-    {% if view.product.doc_number or view.product.doc_issued_on %}
-    <div class="info-grid">
-        {% if view.product.doc_number %}{{ row_always_mono("Declaration number:", "声明编号：", view.product.doc_number) }}{% endif %}
-        {% if view.product.doc_issued_on %}{{ row_always_mono("Date of issue:", "出具日期：", view.product.doc_issued_on) }}{% endif %}
+        {{ row("Example batch or serial:", "示例批次或序列号：", view.product.unit_code) }}
+        {{ row("Example month of manufacture:", "示例生产月份：", view.product.made_on) }}
     </div>
     {% endif %}
-    {% if view.product.doc_pdf %}
-    <a class="doc-button" href="{{ asset(view.product.doc_pdf) }}" download>{{ bi("Download the EU Declaration of Conformity (PDF)", "下载欧盟符合性声明 (PDF)") }}</a>
+</section>
+
+{% set has_capacity = view.product.rated_capacity or view.product.typical_capacity or view.product.minimum_capacity %}
+{% set has_chemistry = view.product.electrochemical_system.en or view.product.electrochemical_system.zh %}
+{% if view.product.weight or has_capacity or view.product.rated_energy or has_chemistry %}
+<section class="stat-grid" data-section="technical-data">
+    {% if view.product.weight %}
+    <article class="stat"><span data-lang="en">Weight</span><span data-lang="zh">重量</span><strong>{{ view.product.weight }}</strong></article>
+    {% endif %}
+    {% if has_capacity %}
+    <article class="stat">
+        <span data-lang="en">Capacity</span><span data-lang="zh">容量</span>
+            <strong>
+                {% if view.product.typical_capacity %}<span class="stat-sub" data-lang="en">Typical </span><span class="stat-sub" data-lang="zh">典型 </span>{{ view.product.typical_capacity }}{% endif %}
+                {% if view.product.minimum_capacity %}<span class="stat-sub" data-lang="en">Minimum </span><span class="stat-sub" data-lang="zh">最小 </span>{{ view.product.minimum_capacity }}{% endif %}
+                {% if view.product.rated_capacity and not view.product.typical_capacity %}{{ view.product.rated_capacity }}{% endif %}
+            </strong>
+    </article>
+    {% endif %}
+    {% if view.product.rated_energy %}
+    <article class="stat"><span data-lang="en">Energy</span><span data-lang="zh">能量</span><strong>{{ view.product.rated_energy }}</strong></article>
+    {% endif %}
+    {% if has_chemistry %}
+    <article class="stat"><span data-lang="en">Chemistry</span><span data-lang="zh">化学体系</span><strong>{{ bi(view.product.electrochemical_system.en, view.product.electrochemical_system.zh) }}</strong></article>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if view.product.heavy_metals in ["cd", "pb", "cd_and_pb"] %}
+<section class="metal-grid" data-section="heavy-metals">
+    <article class="metal"><span>Hg</span><strong data-lang="en">Not indicated</strong><strong data-lang="zh">未标注</strong></article>
+    <article class="metal"><span>Cd</span><strong>{% if view.product.heavy_metals in ["cd", "cd_and_pb"] %}Cd{% else %}—{% endif %}</strong></article>
+    <article class="metal"><span>Pb</span><strong>{% if view.product.heavy_metals in ["pb", "cd_and_pb"] %}Pb{% else %}—{% endif %}</strong></article>
+</section>
+{% endif %}
+
+<section class="mark-row" data-section="separate-collection">
+    {% if view.waste_icon %}
+    <img class="waste-icon" src="{{ asset(view.waste_icon.icon) }}" alt="{{ view.waste_icon.name }}">
     {% else %}
-    <p>{{ pending_doc() }}</p>
+    <img class="waste-icon" src="/assets/icons/getrennteSammlung.jpg" alt="Separate collection">
     {% endif %}
+    <p>{{ bi("Crossed-out bin: collect this battery separately. Do not put it in household waste.", "打叉垃圾桶：本电池须单独收集，不要投入生活垃圾。") }}</p>
 </section>
+
+<details class="fold card-box" data-section="manufacturer" open>
+    <summary>{{ bi("Manufacturer", "制造商") }}</summary>
+    <div class="info-grid">
+        {{ row_bi("Manufacturer:", "制造商：", view.company.name) }}
+        {{ row_bi("Postal address:", "通讯地址：", view.company.address) }}
+        {{ row_bi("Factory name:", "生产厂名称：", view.product.plant_name) }}
+        {{ row_bi("Place of manufacture:", "生产厂地址：", view.product.place_of_origin) }}
+        {% if view.company.email %}
+        <div class="info-label">{{ bi("Email:", "邮箱：") }}</div>
+        <div class="info-value"><a href="mailto:{{ view.company.email }}">{{ view.company.email }}</a></div>
+        {% endif %}
+        {% if view.company.website %}
+        <div class="info-label">{{ bi("Website:", "网页：") }}</div>
+        <div class="info-value"><a href="{{ view.company.website }}">{{ view.company.website }}</a></div>
+        {% endif %}
+        {% if filled_party(view.company.eu_representative) %}
+        {{ row_bi("EU authorised representative:", "欧盟授权代表：", view.company.eu_representative.name) }}
+        {{ row_bi("Representative address:", "授权代表地址：", view.company.eu_representative.address) }}
+        {% if view.company.eu_representative.email %}
+        <div class="info-label">{{ bi("Representative email:", "授权代表邮箱：") }}</div>
+        <div class="info-value"><a href="mailto:{{ view.company.eu_representative.email }}">{{ view.company.eu_representative.email }}</a></div>
+        {% endif %}
+        {% endif %}
+        {% if filled_party(view.company.importer) %}
+        {{ row_bi("Importer:", "进口商：", view.company.importer.name) }}
+        {{ row_bi("Importer address:", "进口商地址：", view.company.importer.address) }}
+        {% endif %}
+    </div>
+</details>
+
+{% set hazard = view.product.hazardous_substances %}
+{% set agent = view.product.extinguishing_agents %}
+{% set materials = view.product.key_raw_materials %}
+{% if hazard.en or hazard.zh or agent.en or agent.zh or materials.en or materials.zh %}
+<details class="fold card-box" data-section="hazard-safety">
+    <summary>{{ bi("Substances, extinguishing agent, raw materials", "物质、灭火剂与原材料") }}</summary>
+    <div class="info-grid">
+        {{ row_bi("Hazardous substances other than mercury, cadmium and lead:", "除汞、镉、铅以外的有害物质：", hazard) }}
+        {{ row_bi("Usable extinguishing agent:", "可用灭火剂：", agent) }}
+        {{ row_bi("Critical raw materials above 0.1% by weight:", "超过 0.1% 质量分数的关键原材料：", materials) }}
+    </div>
+</details>
+{% endif %}
+
+<details class="fold card-box" data-section="waste" open>
+    <summary>{{ bi("Waste batteries", "废电池") }}</summary>
+    {% for block in view.waste_blocks %}
+    <section class="waste-block" data-waste="{{ block.id }}">
+        <h3>{{ bi(block.title_en, block.title_zh) }}</h3>
+        <p>{{ bi(block.body_en, block.body_zh) }}</p>
+        {% if block.id == "c" and view.company.collection_pdf %}
+        <a class="doc-button" href="{{ asset(view.company.collection_pdf) }}">{{ bi("Collection guide (PDF)", "收集说明 (PDF)") }}</a>
+        {% endif %}
+    </section>
+    {% endfor %}
+    {% if view.waste_icon and (view.waste_icon.description.en or view.waste_icon.description.zh) %}
+    <p class="waste-note">{{ bi(view.waste_icon.description.en, view.waste_icon.description.zh) }}</p>
+    {% endif %}
+</details>
+
+{% if view.product.doc_pdf %}
+<a class="doc-button doc-main" data-section="declaration-of-conformity" href="{{ asset(view.product.doc_pdf) }}">{{ bi("EU Declaration of Conformity (PDF)", "欧盟符合性声明 (PDF)") }}</a>
+{% endif %}
 
 {% if view.company.due_diligence_pdf %}
-<section class="card-box" data-section="due-diligence">
-    <div class="card-title">{{ icon("document") }}<span>{{ bi("Supply-chain due diligence report (Art. 52(3))", "供应链尽职调查报告（第52条第3款）") }}</span></div>
-    <a class="doc-button" href="{{ asset(view.company.due_diligence_pdf) }}" download>{{ bi("Download the report (PDF)", "下载报告 (PDF)") }}</a>
+<a class="doc-button" data-section="due-diligence" href="{{ asset(view.company.due_diligence_pdf) }}">{{ bi("Due diligence report (PDF)", "尽职调查报告 (PDF)") }}</a>
+{% endif %}
+
+{% set ns = namespace(extra=false) %}
+{% for key in ["nominal_voltage", "charge_voltage", "cutoff_voltage", "max_charge_current", "max_discharge_current", "internal_resistance", "cycle_life", "dimensions", "cell_configuration", "iec_designation", "shipment_voltage"] %}
+{% if view.product.show_fields[key] and view.product[key] %}{% set ns.extra = true %}{% endif %}
+{% endfor %}
+{% for key in ["charge_temperature", "discharge_temperature", "storage_conditions", "appearance", "safety_notes", "intended_use", "reference_standard"] %}
+{% if view.product.show_fields[key] and (view.product[key].en or view.product[key].zh) %}{% set ns.extra = true %}{% endif %}
+{% endfor %}
+{% if view.product.show_fields.image and view.product.image %}{% set ns.extra = true %}{% endif %}
+{% if ns.extra %}
+<section class="card-box extra" data-section="additional">
+    <h2>{{ bi("Additional information", "更多产品信息") }}</h2>
+    <p class="helper">{{ bi("Not required by Regulation (EU) 2023/1542.", "以下内容不属于 (EU) 2023/1542 的法规要求。") }}</p>
+    {% if view.product.show_fields.image and view.product.image %}
+    <img class="product-photo" src="{{ asset(view.product.image) }}" alt="{{ view.product.model }}">
+    {% endif %}
+    <div class="info-grid">
+        {% if view.product.show_fields.nominal_voltage %}{{ row("Nominal voltage:", "标称电压：", view.product.nominal_voltage) }}{% endif %}
+        {% if view.product.show_fields.charge_voltage %}{{ row("Limited charge voltage:", "充电限制电压：", view.product.charge_voltage) }}{% endif %}
+        {% if view.product.show_fields.cutoff_voltage %}{{ row("Discharge cut-off voltage:", "放电截止电压：", view.product.cutoff_voltage) }}{% endif %}
+        {% if view.product.show_fields.max_charge_current %}{{ row("Maximum charge current:", "最大充电电流：", view.product.max_charge_current) }}{% endif %}
+        {% if view.product.show_fields.max_discharge_current %}{{ row("Maximum discharge current:", "最大放电电流：", view.product.max_discharge_current) }}{% endif %}
+        {% if view.product.show_fields.internal_resistance %}{{ row("Internal resistance:", "内阻：", view.product.internal_resistance) }}{% endif %}
+        {% if view.product.show_fields.cycle_life %}{{ row("Cycle life:", "循环寿命：", view.product.cycle_life) }}{% endif %}
+        {% if view.product.show_fields.dimensions %}{{ row("Dimensions:", "尺寸：", view.product.dimensions) }}{% endif %}
+        {% if view.product.show_fields.cell_configuration %}{{ row("Cell configuration:", "电芯组合：", view.product.cell_configuration) }}{% endif %}
+        {% if view.product.show_fields.iec_designation %}{{ row("IEC designation:", "IEC 标识：", view.product.iec_designation) }}{% endif %}
+        {% if view.product.show_fields.shipment_voltage %}{{ row("Shipment voltage:", "出货电压：", view.product.shipment_voltage) }}{% endif %}
+        {% if view.product.show_fields.charge_temperature %}{{ row_bi("Charging temperature:", "充电工作温度：", view.product.charge_temperature) }}{% endif %}
+        {% if view.product.show_fields.discharge_temperature %}{{ row_bi("Discharge temperature:", "放电工作温度：", view.product.discharge_temperature) }}{% endif %}
+        {% if view.product.show_fields.storage_conditions %}{{ row_bi("Storage:", "储存：", view.product.storage_conditions) }}{% endif %}
+        {% if view.product.show_fields.appearance %}{{ row_bi("Appearance:", "外观：", view.product.appearance) }}{% endif %}
+        {% if view.product.show_fields.safety_notes %}{{ row_bi("Safety:", "安全警告：", view.product.safety_notes) }}{% endif %}
+        {% if view.product.show_fields.intended_use %}{{ row_bi("Intended use:", "预期用途：", view.product.intended_use) }}{% endif %}
+        {% if view.product.show_fields.reference_standard %}{{ row_bi("Reference standard:", "依据标准：", view.product.reference_standard) }}{% endif %}
+    </div>
 </section>
 {% endif %}
 
 {% if view.marks or view.company_certs %}
 <section class="card-box" data-section="certificates">
-    <div class="card-title">{{ icon("document") }}<span>{{ bi("Further documents", "其他文件") }}</span></div>
+    <h2>{{ bi("Documents chosen for this page", "本页选用的文件") }}</h2>
     <ul class="cert-list">
         {% for cert in view.marks + view.company_certs %}
-        <li class="cert-card is-{{ cert.status }}">
-            {% if cert.icon %}<img class="cert-mark" src="{{ asset(cert.icon) }}" alt="">{% endif %}
-            <div>
-                <div class="cert-name">{{ cert.name }} <span class="status-pill">{{ bi(cert.status_label.en, cert.status_label.zh) }}</span></div>
-                {% if cert.number %}<div class="cert-meta">{{ cert.number }}</div>{% endif %}
-                {% if cert.scope.en or cert.scope.zh %}<div class="cert-meta">{{ bi(cert.scope.en, cert.scope.zh) }}</div>{% endif %}
-            </div>
+        <li class="cert-card">
+            <div class="cert-name">{{ cert.name }}</div>
+            {% if cert.number %}<div class="cert-meta">{{ cert.number }}</div>{% endif %}
         </li>
         {% endfor %}
     </ul>
@@ -217,9 +219,6 @@
 
 {% block footer %}
 <footer class="page-footer">
-    {% if view.company.footer_logo %}
-    <img src="{{ asset(view.company.footer_logo) }}" alt="{{ view.company.footer_logo_alt.en or view.company.footer_logo_alt.zh or view.company.name.en or view.company.name.zh }}">
-    {% endif %}
     <p class="art13-note" data-lang="en">This page gives the Article 13 information for this battery. It is not a battery passport.</p>
     <p class="art13-note" data-lang="zh">本页提供该电池的第13条信息，不是电池护照（Battery Passport）。</p>
 </footer>

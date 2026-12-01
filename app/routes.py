@@ -10,10 +10,11 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from app.build import build_site
 from app.copy import CATEGORIES, DUE_DILIGENCE_STATUS, HEAVY_METALS
+from app.fields import OPTIONAL_BI, OPTIONAL_MONO, missing_required, normalize_show_fields
 from app.qr_codes import product_url, qr_png, qr_svg
 from app.security import AdminRequired, csrf_ok, ensure_csrf, login_ok, redirect, require_admin
 from app.store import Store
-from app.text import FormError, clean_email, clean_lines, clean_slug, clean_sort_order, clean_text, clean_url
+from app.text import FormError, clean_email, clean_lines, clean_slug, clean_sort_order, clean_text, clean_url, clean_year_month
 from app.uploads import checked, has_upload, read_image, read_pdf
 
 admin_router = APIRouter(prefix="/admin")
@@ -445,7 +446,17 @@ def _cert_error(request, current, values, message, status_code):
 @admin_router.get("/products")
 def product_list(request: Request):
     require_admin(request)
-    return _render(request, "admin/products.html", title="产品", products=_store(request).list_products())
+    store = _store(request)
+    company = store.load_company()
+    products = store.list_products()
+    gap_counts = {product["slug"]: len(missing_required(product, company)) for product in products}
+    return _render(
+        request,
+        "admin/products.html",
+        title="产品",
+        products=products,
+        gap_counts=gap_counts,
+    )
 
 
 @admin_router.post("/rebuild")
@@ -472,6 +483,9 @@ def product_new(request: Request):
         values=_product_values(None),
         certifications=store.list_certifications(),
         categories=CATEGORIES,
+        optional_mono=OPTIONAL_MONO,
+        optional_bi=OPTIONAL_BI,
+        gaps=[],
         selected_ids=[],
     )
 
@@ -499,6 +513,9 @@ def product_edit(slug: str, request: Request):
         values=_product_values(product),
         certifications=store.list_certifications(),
         categories=CATEGORIES,
+        optional_mono=OPTIONAL_MONO,
+        optional_bi=OPTIONAL_BI,
+        gaps=missing_required(product, store.load_company()),
         selected_ids=product["certification_ids"],
     )
 
@@ -592,6 +609,7 @@ async def _save_product(request: Request, slug: str | None):
             product_slug = current["slug"]
         if not values["model"]:
             raise FormError("请填写型号")
+        values["made_on"] = clean_year_month(values["made_on"])
         image = uploads.put(current.get("image") if current else "", form.get("image"), "image", checked(form, "remove_image"))
         doc_pdf = uploads.put(current.get("doc_pdf") if current else "", form.get("doc_pdf"), "pdf", checked(form, "remove_doc"))
         data = {
@@ -609,8 +627,27 @@ async def _save_product(request: Request, slug: str | None):
             "nominal_voltage": values["nominal_voltage"],
             "rated_capacity": values["rated_capacity"],
             "rated_energy": values["rated_energy"],
+            "typical_capacity": values["typical_capacity"],
+            "minimum_capacity": values["minimum_capacity"],
             "weight": values["weight"],
             "dimensions": values["dimensions"],
+            "nominal_voltage": values["nominal_voltage"],
+            "charge_voltage": values["charge_voltage"],
+            "cutoff_voltage": values["cutoff_voltage"],
+            "max_charge_current": values["max_charge_current"],
+            "max_discharge_current": values["max_discharge_current"],
+            "internal_resistance": values["internal_resistance"],
+            "cycle_life": values["cycle_life"],
+            "cell_configuration": values["cell_configuration"],
+            "shipment_voltage": values["shipment_voltage"],
+            "plant_name": _pair(values["plant_name_en"], values["plant_name_zh"]),
+            "charge_temperature": _pair(values["charge_temperature_en"], values["charge_temperature_zh"]),
+            "discharge_temperature": _pair(values["discharge_temperature_en"], values["discharge_temperature_zh"]),
+            "storage_conditions": _pair(values["storage_conditions_en"], values["storage_conditions_zh"]),
+            "safety_notes": _pair(values["safety_notes_en"], values["safety_notes_zh"]),
+            "intended_use": _pair(values["intended_use_en"], values["intended_use_zh"]),
+            "reference_standard": _pair(values["reference_standard_en"], values["reference_standard_zh"]),
+            "show_fields": values["show_fields"],
             "appearance": _pair(values["appearance_en"], values["appearance_zh"]),
             "electrochemical_system": _pair(values["chemistry_en"], values["chemistry_zh"]),
             "hazardous_substances": _pair(values["hazard_en"], values["hazard_zh"]),
@@ -640,9 +677,39 @@ async def _save_product(request: Request, slug: str | None):
     return redirect(request, "/admin/products", "产品已保存，公开页已重新生成。")
 
 
+def _optional_form_defaults() -> dict:
+    values = {key: "" for key, _zh, _en in OPTIONAL_MONO}
+    for key, _zh, _en in OPTIONAL_BI:
+        values[f"{key}_en"] = ""
+        values[f"{key}_zh"] = ""
+    values["plant_name_en"] = ""
+    values["plant_name_zh"] = ""
+    values["typical_capacity"] = ""
+    values["minimum_capacity"] = ""
+    values["show_fields"] = normalize_show_fields(None)
+    return values
+
+
+def _optional_form_from_product(product: dict) -> dict:
+    values = _optional_form_defaults()
+    for key, _zh, _en in OPTIONAL_MONO:
+        values[key] = product.get(key) or ""
+    for key, _zh, _en in OPTIONAL_BI:
+        pair = product.get(key) or {"en": "", "zh": ""}
+        values[f"{key}_en"] = pair.get("en") or ""
+        values[f"{key}_zh"] = pair.get("zh") or ""
+    plant = product.get("plant_name") or {"en": "", "zh": ""}
+    values["plant_name_en"] = plant.get("en") or ""
+    values["plant_name_zh"] = plant.get("zh") or ""
+    values["typical_capacity"] = product.get("typical_capacity") or ""
+    values["minimum_capacity"] = product.get("minimum_capacity") or ""
+    values["show_fields"] = normalize_show_fields(product.get("show_fields"))
+    return values
+
+
 def _product_values(product: dict | None) -> dict:
     if product is None:
-        return {
+        blank = {
             "slug": "",
             "published": True,
             "category_code": "",
@@ -679,7 +746,9 @@ def _product_values(product: dict | None) -> dict:
             "doc_signatory": "",
             "doc_languages": "",
         }
-    return {
+        blank.update(_optional_form_defaults())
+        return blank
+    loaded = {
         "slug": product["slug"],
         "published": bool(product["published"]),
         "category_code": product.get("category_code") or "",
@@ -716,6 +785,8 @@ def _product_values(product: dict | None) -> dict:
         "doc_signatory": product.get("doc_signatory") or "",
         "doc_languages": product.get("doc_languages") or "",
     }
+    loaded.update(_optional_form_from_product(product))
+    return loaded
 
 
 def _product_values_from_form(form, current: dict | None) -> dict:
@@ -760,6 +831,18 @@ def _product_values_from_form(form, current: dict | None) -> dict:
             "doc_languages": clean_text(form.get("doc_languages"), 200),
         }
     )
+    for key, _zh, _en in OPTIONAL_MONO:
+        values[key] = clean_text(form.get(key), 500)
+    for key, _zh, _en in OPTIONAL_BI:
+        values[f"{key}_en"] = clean_text(form.get(f"{key}_en"), 2000)
+        values[f"{key}_zh"] = clean_text(form.get(f"{key}_zh"), 2000)
+    values["plant_name_en"] = clean_text(form.get("plant_name_en"), 200)
+    values["plant_name_zh"] = clean_text(form.get("plant_name_zh"), 200)
+    values["typical_capacity"] = clean_text(form.get("typical_capacity"), 80)
+    values["minimum_capacity"] = clean_text(form.get("minimum_capacity"), 80)
+    values["show_fields"] = normalize_show_fields(
+        {key: checked(form, f"show_{key}") for key in normalize_show_fields(None)}
+    )
     return values
 
 
@@ -780,6 +863,9 @@ def _product_error(request, store, current, values, selected, message, status_co
         values=values,
         certifications=store.list_certifications(),
         categories=CATEGORIES,
+        optional_mono=OPTIONAL_MONO,
+        optional_bi=OPTIONAL_BI,
+        gaps=missing_required(current, store.load_company()) if current else [],
         selected_ids=selected,
         error=message,
     )

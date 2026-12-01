@@ -660,11 +660,130 @@ summary:focus-visible,
     margin-top: 18px;
 }
 
-.metal-mark {
-    display: inline-block;
-    border: 2px solid #222;
-    border-radius: 4px;
-    padding: 0 6px;
-    font-weight: 800;
+.top-bar .brand-mark,
+.hero .brand-mark {
+    width: 56px;
+    height: 64px;
+    object-fit: contain;
+    flex-shrink: 0;
+    background: transparent;
+}
+
+.hero-brand {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+.eyebrow {
+    font-size: 14px;
+    font-weight: 700;
     letter-spacing: 0.04em;
+    color: #008000;
+}
+
+.hero-title {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+    color: #362E2B;
+}
+
+.hero-name,
+.hero-category {
+    margin: 4px 0 0;
+    font-size: 16px;
+}
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.stat {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 88px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.stat span {
+    display: block;
+    font-size: 14px;
+    color: #3f3834;
+}
+
+.stat strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 18px;
+    line-height: 1.3;
+    color: #008000;
+    overflow-wrap: anywhere;
+}
+
+.stat-sub {
+    display: inline;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3f3834;
+}
+
+.mark-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.mark-row p {
+    margin: 0;
+    font-size: 16px;
+}
+
+details.fold {
+    margin-bottom: 12px;
+}
+
+details.fold > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+details.fold > summary::-webkit-details-marker { display: none; }
+
+.doc-main {
+    margin: 8px 0 16px;
+}
+
+.extra h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.product-photo {
+    width: 100%;
+    max-height: 240px;
+    object-fit: contain;
+    margin-bottom: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+    body { background: #1c1917; color: #f5f0ea; }
+    .card-box, .stat, .mark-row { background: #292524; color: #f5f0ea; }
+    .top-bar { background: #14110f; }
+    .hero-title, .info-label, .stat span, .helper, .art13-note { color: #f5f0ea; }
+    .info-value a, .stat strong, .eyebrow { color: #7dce7d; }
+    .doc-button { background: #008000; }
 }

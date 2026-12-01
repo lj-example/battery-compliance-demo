@@ -8,7 +8,7 @@
             <button class="secondary" type="submit">重新生成全部公开页</button>
         </form>
     </div>
-    <p class="hint">每个型号一个固定链接 <code>/p/&lt;slug&gt;/</code>。批次号和生产日期只印在标签上，不进入本系统。下架后公开目录里的页面会被删掉，扫码会看到提示页。</p>
+    <p class="hint">每个型号一个固定链接 <code>/p/&lt;slug&gt;/</code>。没填的法规项不会出现在公开页，列表里会标出还缺多少。下架后扫码会看到提示页。</p>
     <table>
         <thead>
             <tr><th>型号</th><th>链接</th><th>状态</th><th>操作</th></tr>
@@ -18,7 +18,7 @@
             <tr>
                 <td>
                     {{ product.model }}
-                    {% if product.is_example %}<span class="badge">示例</span>{% endif %}
+                    {% if gap_counts[product.slug] %}<span class="badge off">法规必填缺 {{ gap_counts[product.slug] }} 项</span>{% endif %}
                 </td>
                 <td><code>/p/{{ product.slug }}/</code></td>
                 <td>{% if product.published %}<span class="badge on">已发布</span>{% else %}<span class="badge off">已下架</span>{% endif %}</td>

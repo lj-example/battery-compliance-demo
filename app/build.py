@@ -146,6 +146,9 @@ def _copy_chrome(assets: Path) -> None:
     _write_bytes(assets / "lang.js", (STATIC / "lang.js").read_bytes())
     for name in CHROME_ICONS:
         _write_bytes(assets / "icons" / name, (STATIC / "icons" / name).read_bytes())
+    brand = STATIC / "brand" / "sh-logo-cropped.png"
+    if brand.is_file():
+        _write_bytes(assets / "brand" / "sh-logo-cropped.png", brand.read_bytes())
 
 
 def _empty_company() -> dict:

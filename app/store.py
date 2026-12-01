@@ -8,6 +8,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
+from app.fields import normalize_show_fields
 from app.uploads import CONTENT_EXT
 
 
@@ -197,6 +198,16 @@ class Store:
         data["rated_energy"] = str(data.get("rated_energy") or "")
         data["weight"] = str(data.get("weight") or "")
         data["dimensions"] = str(data.get("dimensions") or "")
+        data["charge_voltage"] = str(data.get("charge_voltage") or "")
+        data["cutoff_voltage"] = str(data.get("cutoff_voltage") or "")
+        data["typical_capacity"] = str(data.get("typical_capacity") or "")
+        data["minimum_capacity"] = str(data.get("minimum_capacity") or "")
+        data["max_charge_current"] = str(data.get("max_charge_current") or "")
+        data["max_discharge_current"] = str(data.get("max_discharge_current") or "")
+        data["internal_resistance"] = str(data.get("internal_resistance") or "")
+        data["cycle_life"] = str(data.get("cycle_life") or "")
+        data["cell_configuration"] = str(data.get("cell_configuration") or "")
+        data["shipment_voltage"] = str(data.get("shipment_voltage") or "")
         data["category_suggested"] = bool(data.get("category_suggested", False))
         code = str(data.get("category_code") or "")
         data["category_code"] = code if code in {"portable", "lmt", "sli", "industrial", "ev"} else ""
@@ -214,8 +225,16 @@ class Store:
             "hazardous_substances",
             "extinguishing_agents",
             "key_raw_materials",
+            "charge_temperature",
+            "discharge_temperature",
+            "storage_conditions",
+            "safety_notes",
+            "intended_use",
+            "reference_standard",
+            "plant_name",
         ):
             data[key] = _bilingual(data.get(key))
+        data["show_fields"] = normalize_show_fields(data.get("show_fields"))
         data["test_reports"] = _report_lines(data.get("test_reports"))
         data["image"] = str(data.get("image") or "")
         data["doc_pdf"] = str(data.get("doc_pdf") or "")

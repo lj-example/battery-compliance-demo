@@ -194,5 +194,6 @@ def test_admin_shows_unknown_fields_blank(client, settings):
     assert "待补充" not in raw
     assert "To be provided" not in raw
     public = client.get("/p/i9/").text
-    assert "待补充" in public
-    assert "To be provided" in public
+    assert "待补充" not in public
+    assert "To be provided" not in public
+    assert "法规必填缺" in page

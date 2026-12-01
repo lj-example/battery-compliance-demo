@@ -1,6 +1,8 @@
 import json
 import re
 
+from tests.conftest import form_pairs, login, replace_fields
+
 
 SECTIONS = (
     "product-identification",
@@ -35,7 +37,6 @@ def test_published_page_is_static_html(client, settings):
     assert "2026-01-01" not in body
     assert "/assets/lang.js" in body
     assert 'class="waste-icon"' in body
-    assert "Declaration of Conformity" in body
     assert "physical label" in body
     assert "Battery Passport" in body
     assert "电池护照" in body
@@ -180,11 +181,11 @@ def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
     i9 = client.get("/p/i9/").text
     brp = client.get("/p/brp-37-7000/").text
 
-    assert i9.count("To be provided") >= 8
-    assert "待补充" in i9
+    assert "待补充" not in i9
+    assert "To be provided" not in i9
     assert "3.7 V" not in i9
-    assert "7000 mAh" not in i9
-    assert "25.9 Wh" not in i9
+    assert "19.35 Wh" not in i9
+    assert "RSK" not in i9
     assert "example-banner" not in i9
     assert 'alt="CE"' not in i9 and 'alt="RoHS"' not in i9
     assert "JPTUV-113635" not in i9
@@ -193,10 +194,12 @@ def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
 
     assert "7000 mAh" in brp
     assert "109.5 g" in brp
+    assert "25.9 Wh" in brp
     assert "3.7 V" not in brp
-    assert "25.9 Wh" not in brp
     assert "74.5" not in brp
     assert "Black prismatic" not in brp
+    assert "待补充" not in brp
+    assert "To be provided" not in brp
     assert "Portable battery" in brp
     assert "(suggested)" in brp
     assert "（建议）" in brp
@@ -208,36 +211,65 @@ def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
     assert "CE pending" not in brp
     assert "Expired" not in brp
     assert "已过期" not in brp
-    assert "待提供" in brp
     assert 'class="waste-icon"' in brp
-    assert "To be provided" in brp
     assert "NMC" not in brp
     assert "EVERPOWER" not in brp
     assert "573519581@qq.com" in brp
     assert "http://www.shneny.cn" in brp
     assert "花半里" in brp
-    assert "Place of manufacture" in brp
-    assert "EU authorised representative" not in brp
-    assert "due-diligence" not in brp
-    assert "0.1 %" in brp
-    assert "18 August 2027" not in brp
-    assert 'data-section="certificates"' not in brp
-
-    assert "JPTUV-113635" not in i9
-    assert "待提供" in i9
-    assert "待补充" in i9
-    assert "19821QC0556R0S" not in i9
-    assert "Expired" not in i9
+    assert "Place of manufacture" not in brp
+    assert "待提供" not in brp
+    assert "待补充" not in i9
     assert 'data-waste="a"' in i9 and 'data-waste="f"' in i9
     for body in (i9, brp):
-        indexes = [body.index(f'data-section="{name}"') for name in SECTIONS]
-        assert indexes == sorted(indexes)
+        assert 'data-section="product-identification"' in body
+        assert 'data-section="manufacturer"' in body
+        assert 'data-section="separate-collection"' in body
         assert "Article 13" in body
         assert "第13条" in body
         assert "Battery Passport" in body
 
 
-def test_public_accent_uses_brand_colors(client):
+def test_lc_p5309_uses_only_specification_values(client, settings):
+    page = client.get("/p/lc-p5309/").text
+    assert "LC-P5309" in page
+    assert "5000 mAh" in page
+    assert "4950 mAh" in page
+    assert "19.35 Wh" in page
+    assert "3.87 V" not in page
+    assert "GB 31241" not in page
+    assert "RSK" not in page
+    assert "黄江" not in page
+    assert "待补充" not in page
+    stored = json.loads((settings.data_dir / "products" / "lc-p5309.json").read_text(encoding="utf-8"))
+    assert stored["weight"] == ""
+    assert stored["dimensions"] == ""
+    assert stored["electrochemical_system"] == {"en": "", "zh": ""}
+    assert stored["nominal_voltage"] == "3.87 V"
+    assert stored["show_fields"]["nominal_voltage"] is False
+    assert stored["show_fields"]["reference_standard"] is False
+    assert "RSK" not in json.dumps(stored, ensure_ascii=False)
+
+
+def test_optional_switch_defaults_off_and_required_gap_is_admin_only(client):
+    login(client)
+    editor = client.get("/admin/products/lc-p5309/edit").text
+    assert "法规必填缺" in editor
+    box = re.search(r'<input\b([^>]*name="show_nominal_voltage"[^>]*)>', editor)
+    assert box and "checked" not in box.group(1)
+    assert 'value="3.87 V"' in editor
+    assert "3.87 V" not in client.get("/p/lc-p5309/").text
+    turned_on = client.post(
+        "/admin/products/lc-p5309",
+        data=replace_fields(form_pairs(editor), show_nominal_voltage="1"),
+        follow_redirects=False,
+    )
+    assert turned_on.status_code == 303
+    shown = client.get("/p/lc-p5309/").text
+    assert "3.87 V" in shown
+    assert "Additional information" in shown
+    assert "Not required by Regulation" in shown
+
     css = client.get("/assets/style.css").text
     assert "#362E2B" in css
     assert "#008000" in css

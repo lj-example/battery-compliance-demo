@@ -56,6 +56,18 @@ def clean_email(value) -> str:
     return text
 
 
+def clean_year_month(value) -> str:
+    """Manufacture date is a calendar month. Year-week values are rejected."""
+    text = clean_text(value, 20)
+    if not text:
+        return ""
+    if re.search(r"\d{4}\s*[-/]?\s*W\d", text, re.IGNORECASE) or "周" in text:
+        raise FormError("生产日期请填写年份和月份，不要用年份加周数")
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", text):
+        raise FormError("生产日期请写成 YYYY-MM，例如 2026-10")
+    return text
+
+
 def clean_slug(value) -> str:
     text = clean_text(value, 80).lower()
     if not text or not SLUG_RE.fullmatch(text):

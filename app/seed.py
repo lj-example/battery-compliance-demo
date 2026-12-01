@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.copy import CATEGORIES
+from app.fields import blank_show_fields
 from app.store import Store
 from app.uploads import is_pdf, sniff_image
 
@@ -23,7 +24,7 @@ _PARTY = {"name": dict(_BLANK), "address": dict(_BLANK), "email": ""}
 
 def seed_store(store: Store) -> None:
     store.ensure()
-    logo = _optional_asset(store, "sh-logo.png")
+    logo = _optional_asset(store, "sh-logo-cropped.png")
     bin_icon = _asset(store, "getrennteSammlung.jpg")
     cb_icon = _asset(store, "cb.jpg")
     ce_icon = _asset(store, "ce-mark.svg")
@@ -57,6 +58,7 @@ def seed_store(store: Store) -> None:
         store.save_certification(cert)
     store.save_product(_product_i9())
     store.save_product(_product_brp())
+    store.save_product(_product_lc())
 
 
 def _certifications(bin_icon: str, cb_icon: str, ce_icon: str) -> list[dict]:
@@ -282,6 +284,55 @@ def _cert(
     }
 
 
+def _product_lc() -> dict:
+    """Values copied from the LC-P5309 pack specification, revision A.0, 2026-10-26, Table 1 and sections 1, 5 and 8."""
+    return _product(
+        slug="lc-p5309",
+        name={"en": "Lithium-ion battery pack", "zh": "锂离子电池组"},
+        brand={"en": "SH", "zh": "山河"},
+        model="LC-P5309",
+        category_code="",
+        category_suggested=False,
+        typical_capacity="5000 mAh",
+        minimum_capacity="4950 mAh",
+        rated_capacity="5000 mAh typical; 4950 mAh minimum",
+        rated_energy="19.35 Wh",
+        nominal_voltage="3.87 V",
+        charge_voltage="4.45 V",
+        cutoff_voltage="2.5 V",
+        internal_resistance="≤120 mΩ",
+        max_charge_current="0.5C",
+        max_discharge_current="0.5C",
+        shipment_voltage="3.9 V or above",
+        cycle_life="400 cycles at 25 °C; discharge capacity ≥80% of nominal capacity",
+        charge_temperature={
+            "en": "0–15 °C and 15–45 °C, ≤0.5C constant-current charge",
+            "zh": "0～15℃ 与 15～45℃，≤0.5C 恒流充电",
+        },
+        discharge_temperature={
+            "en": "-20–10 °C ≤0.2C; 10–45 °C ≤0.5C; 45–60 °C ≤0.2C",
+            "zh": "-20～10℃ ≤0.2C；10～45℃ ≤0.5C；45～60℃ ≤0.2C",
+        },
+        storage_conditions={
+            "en": "Less than 1 year: -10 to +25 °C; less than 6 months: -10 to +30 °C; less than 1 month: -10 to +40 °C; humidity 65±20% RH",
+            "zh": "少于 1 年：-10～+25℃；少于 6 个月：-10～+30℃；少于 1 个月：-10～+40℃；湿度 65±20% RH",
+        },
+        safety_notes={
+            "en": "Do not put the battery in fire or heat, reverse the terminals, short-circuit it, shock it, disassemble it, or immerse it. Do not mix it with other types or models. Keep it away from children.",
+            "zh": "不要把电池丢入火中或热源，不要反接正负极，不要短路、冲击、解剖或浸水。不要与其他型号混用。远离儿童。",
+        },
+        intended_use={
+            "en": "The specification applies to this lithium-ion battery pack manufactured by Shenzhen SH Energy Technology Co., Ltd.",
+            "zh": "本说明书适用于深圳市山河能源科技有限公司制造的该锂离子电池组。",
+        },
+        reference_standard={
+            "en": "GB 31241-2022 Lithium ion cells and batteries used in portable electronic equipment — Safety requirements",
+            "zh": "GB 31241-2022《便携式电子产品用锂离子电池和电池组安全要求》",
+        },
+        certification_ids=["separate-collection", "ce", "rohs", "reach"],
+    )
+
+
 def _product_i9() -> dict:
     return _product(
         slug="i9",
@@ -358,6 +409,7 @@ def _product(**overrides) -> dict:
         "image": "",
         "doc_pdf": "",
         "certification_ids": [],
+        "show_fields": blank_show_fields(),
     }
     data.update(overrides)
     if data["category_code"] in CATEGORIES:
