@@ -270,8 +270,8 @@ def test_optional_switch_defaults_off_and_required_gap_is_admin_only(client):
     hidden = client.get("/p/lc-p5309/").text
     assert "3.87 V" not in hidden
     demo = client.get("/p/demo/").text
-    assert "Additional information" in demo
-    assert "Not required by Regulation" in demo
+    assert 'data-section="technical-data"' in demo
+    assert "1.0 A" in demo
 
     css = client.get("/assets/style.css").text
     assert "#362E2B" in css
@@ -289,7 +289,9 @@ def test_demo_product_shows_fictional_full_page(client):
     assert "Demo data" in page
     assert "演示数据" in zh
     assert "2000 mAh" in page
-    assert "Minimum 1950 mAh" in page
+    assert "1950 mAh" in page
+    assert "Above threshold" not in page
+    assert "高于阈值" not in zh
     assert "Example Importer GmbH" in page
     assert "Example Authorised Representative GmbH" in page
     assert "DEMO-CB-0001" in page
