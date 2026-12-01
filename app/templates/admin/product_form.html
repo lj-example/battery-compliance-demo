@@ -15,8 +15,13 @@
     <label class="check"><input type="checkbox" name="published" value="1" {% if values.published %}checked{% endif %}> 发布到公开页</label>
     <p class="hint">没填的项目不会出现在公开页。标为「法规必填」的项目填了就会显示。其余项目默认隐藏，要公开时再打开旁边的开关。</p>
     {% if gaps %}
-    <p class="gap-banner">法规必填缺 {{ gaps|length }} 项：{{ gaps|join("、") }}</p>
+    <div class="gap-banner">
+        <strong>法规必填缺 {{ gaps|length }} 项</strong>
+        <ul class="gap-pills">{% for item in gaps %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
     {% endif %}
+    <details class="admin-group" open>
+        <summary>法规必填</summary>
 
     <div class="grid">
         <div>
@@ -197,8 +202,9 @@
         </div>
     </div>
 
-    <details class="fold" open>
-        <summary>规格书里的其他参数（默认不在公开页显示）</summary>
+    </details>
+    <details class="admin-group">
+        <summary>可选参数</summary>
         <div class="grid">
             <div>
                 <label for="typical_capacity">典型容量 <span class="req">法规必填</span></label>
@@ -229,6 +235,8 @@
         {% endfor %}
         <label class="check"><input type="checkbox" name="show_image" value="1" {% if values.show_fields.image %}checked{% endif %}> 在公开页显示产品照片</label>
     </details>
+    <details class="admin-group">
+        <summary>证书与文件</summary>
     <p class="hint">从认证库勾选。改认证库里的图标或说明后，所有勾选了它的产品页会一起更新。</p>
     {% for cert in certifications %}
     <label class="check">
@@ -253,6 +261,7 @@
     <label class="check"><input type="checkbox" name="remove_doc" value="1"> 移除现有 DoC</label>
     {% endif %}
     <input id="doc_pdf" name="doc_pdf" type="file" accept="application/pdf">
+    </details>
 
     <div class="row-actions">
         <button type="submit">保存并重新生成</button>
