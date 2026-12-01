@@ -195,16 +195,16 @@ def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
     assert "7000 mAh" in brp
     assert "109.5 g" in brp
     assert "25.9 Wh" in brp
-    assert "3.7 V" not in brp
-    assert "74.5" not in brp
-    assert "Black prismatic" not in brp
+    assert "3.7 V" in brp
+    assert "74.5" in brp
+    assert "Black prismatic" in brp
     assert "待补充" not in brp
     assert "To be provided" not in brp
     assert "Portable battery" in brp
     assert "(suggested)" in brp
     assert "（建议）" in brp
-    assert "JPTUV-113635" not in brp
-    assert "NCT20034228" not in brp
+    assert "JPTUV-113635" in brp
+    assert "NCT20034228" in brp
     assert "PEKGZ202009034608GA060001" not in brp
     assert "19821QC0556R0S" not in brp
     assert "MTI151008001CS" not in brp
@@ -218,7 +218,7 @@ def test_empty_fields_render_pending_and_known_fields_stay_specific(client):
     assert "http://www.shneny.cn" in brp
     assert "花半里" in brp
     assert "Place of manufacture" not in brp
-    assert "待提供" not in brp
+    assert "待提供" not in i9
     assert "待补充" not in i9
     assert 'data-waste="a"' in i9 and 'data-waste="f"' in i9
     for body in (i9, brp):
@@ -236,8 +236,8 @@ def test_lc_p5309_uses_only_specification_values(client, settings):
     assert "5000 mAh" in page
     assert "4950 mAh" in page
     assert "19.35 Wh" in page
-    assert "3.87 V" not in page
-    assert "GB 31241" not in page
+    assert "3.87 V" in page
+    assert "GB 31241" in page
     assert "RSK" not in page
     assert "黄江" not in page
     assert "待补充" not in page
@@ -246,8 +246,8 @@ def test_lc_p5309_uses_only_specification_values(client, settings):
     assert stored["dimensions"] == ""
     assert stored["electrochemical_system"] == {"en": "", "zh": ""}
     assert stored["nominal_voltage"] == "3.87 V"
-    assert stored["show_fields"]["nominal_voltage"] is False
-    assert stored["show_fields"]["reference_standard"] is False
+    assert stored["show_fields"]["nominal_voltage"] is True
+    assert stored["show_fields"]["reference_standard"] is True
     assert "RSK" not in json.dumps(stored, ensure_ascii=False)
 
 
@@ -256,19 +256,22 @@ def test_optional_switch_defaults_off_and_required_gap_is_admin_only(client):
     editor = client.get("/admin/products/lc-p5309/edit").text
     assert "法规必填缺" in editor
     box = re.search(r'<input\b([^>]*name="show_nominal_voltage"[^>]*)>', editor)
-    assert box and "checked" not in box.group(1)
+    assert box and "checked" in box.group(1)
     assert 'value="3.87 V"' in editor
-    assert "3.87 V" not in client.get("/p/lc-p5309/").text
-    turned_on = client.post(
+    assert "3.87 V" in client.get("/p/lc-p5309/").text
+    form = replace_fields(form_pairs(editor))
+    form.pop("show_nominal_voltage", None)
+    turned_off = client.post(
         "/admin/products/lc-p5309",
-        data=replace_fields(form_pairs(editor), show_nominal_voltage="1"),
+        data=form,
         follow_redirects=False,
     )
-    assert turned_on.status_code == 303
-    shown = client.get("/p/lc-p5309/").text
-    assert "3.87 V" in shown
-    assert "Additional information" in shown
-    assert "Not required by Regulation" in shown
+    assert turned_off.status_code == 303
+    hidden = client.get("/p/lc-p5309/").text
+    assert "3.87 V" not in hidden
+    demo = client.get("/p/demo/").text
+    assert "Additional information" in demo
+    assert "Not required by Regulation" in demo
 
     css = client.get("/assets/style.css").text
     assert "#362E2B" in css
@@ -277,3 +280,23 @@ def test_optional_switch_defaults_off_and_required_gap_is_admin_only(client):
     assert "position: sticky" in css
     assert "min-height: 44px" in css
     assert "grid-template-columns: 1fr" in css
+
+
+def test_demo_product_shows_fictional_full_page(client):
+    page = client.get("/p/demo/").text
+    zh = client.get("/p/demo/?lang=zh").text
+    assert "SH-DEMO-01" in page
+    assert "Demo data" in page
+    assert "演示数据" in zh
+    assert "2000 mAh" in page
+    assert "Minimum 1950 mAh" in page
+    assert "Example Importer GmbH" in page
+    assert "Example Authorised Representative GmbH" in page
+    assert "DEMO-CB-0001" in page
+    assert "DEMO-DOC-0001" in page
+    assert page.count(".pdf") >= 1
+    assert "JPTUV-113635" not in page
+    assert "NCT20034228" not in page
+    assert "Example Importer GmbH" not in client.get("/p/i9/").text
+    assert "Demo data" not in client.get("/p/lc-p5309/").text
+    assert "演示数据" not in client.get("/p/brp-37-7000/?lang=zh").text

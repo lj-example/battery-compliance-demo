@@ -665,6 +665,18 @@ async def _save_product(request: Request, slug: str | None):
             "doc_pdf": doc_pdf,
             "certification_ids": selected,
         }
+        if current:
+            for key in (
+                "is_demo",
+                "reveal_cert_ids",
+                "mercury_status",
+                "cadmium_status",
+                "lead_status",
+                "product_importer",
+                "product_representative",
+            ):
+                if key in current:
+                    data[key] = current[key]
         store.save_product(data)
         if current:
             for previous in (current.get("image") or "", current.get("doc_pdf") or ""):

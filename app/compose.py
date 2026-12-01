@@ -5,9 +5,19 @@ from __future__ import annotations
 from app.copy import CERT_STATUS, WASTE_BLOCKS
 
 
-def publicly_listed(cert: dict) -> bool:
+def publicly_listed(cert: dict, product: dict | None = None) -> bool:
     """Expired records never appear on the public page, even if the flag is on."""
-    return bool(cert.get("show_on_public")) and cert.get("status") != "expired"
+    if cert.get("status") == "expired":
+        return False
+    if product is None:
+        return bool(cert.get("show_on_public"))
+    revealed = set(product.get("reveal_cert_ids") or [])
+    linked = cert.get("id") in (product.get("certification_ids") or [])
+    if cert.get("id") in revealed and linked:
+        return True
+    if cert.get("level") == "company":
+        return bool(cert.get("show_on_public"))
+    return bool(cert.get("show_on_public")) and linked
 
 
 def compose_product(company: dict, certifications: list[dict], product: dict) -> dict:
@@ -17,9 +27,13 @@ def compose_product(company: dict, certifications: list[dict], product: dict) ->
         cert = by_id.get(cert_id)
         if cert is not None:
             selected.append(cert)
-    marks = [_present(cert) for cert in selected if cert.get("placement") != "waste_icon" and publicly_listed(cert)]
+    marks = [
+        _present(cert)
+        for cert in selected
+        if cert.get("placement") != "waste_icon" and publicly_listed(cert, product)
+    ]
     company_certs = [
-        _present(cert) for cert in certifications if cert.get("level") == "company" and publicly_listed(cert)
+        _present(cert) for cert in certifications if cert.get("level") == "company" and publicly_listed(cert, product)
     ]
     waste_icons = [
         _present(cert)

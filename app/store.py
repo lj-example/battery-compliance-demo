@@ -234,6 +234,17 @@ class Store:
             "plant_name",
         ):
             data[key] = _bilingual(data.get(key))
+        data["is_demo"] = bool(data.get("is_demo", False))
+        raw_reveal = list(data.get("reveal_cert_ids") or [])
+        data["reveal_cert_ids"] = []
+        for item in raw_reveal:
+            text = str(item)
+            if _safe_id(text) and text not in data["reveal_cert_ids"]:
+                data["reveal_cert_ids"].append(text)
+        for key in ("mercury_status", "cadmium_status", "lead_status"):
+            data[key] = _bilingual(data.get(key))
+        data["product_importer"] = _party(data.get("product_importer"))
+        data["product_representative"] = _party(data.get("product_representative"))
         data["show_fields"] = normalize_show_fields(data.get("show_fields"))
         data["test_reports"] = _report_lines(data.get("test_reports"))
         data["image"] = str(data.get("image") or "")

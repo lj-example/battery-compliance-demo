@@ -59,6 +59,9 @@ def seed_store(store: Store) -> None:
     store.save_product(_product_i9())
     store.save_product(_product_brp())
     store.save_product(_product_lc())
+    picture = _asset(store, "demo-cell.svg")
+    document = _asset(store, "demo-doc.pdf")
+    store.save_product(_product_demo(picture, document))
 
 
 def _certifications(bin_icon: str, cb_icon: str, ce_icon: str) -> list[dict]:
@@ -247,6 +250,49 @@ def _certifications(bin_icon: str, cb_icon: str, ce_icon: str) -> list[dict]:
             issued_on="2015-10-27",
             scope={"en": "PL2662141P only", "zh": "仅 PL2662141P"},
         ),
+        _cert(
+            "demo-cb",
+            "CB scheme (demo)",
+            {
+                "en": "Fictional demonstration record for SH-DEMO-01. Not a real certificate.",
+                "zh": "SH-DEMO-01 的虚构演示记录，不是真实证书。",
+            },
+            sort_order=200,
+            status="historical",
+            show_on_public=True,
+            number="DEMO-CB-0001",
+            issued_on="2024-06-01",
+            valid_until="2027-06-01",
+            scope={"en": "SH-DEMO-01 only", "zh": "仅 SH-DEMO-01"},
+        ),
+        _cert(
+            "demo-un38",
+            "UN 38.3 test summary (demo)",
+            {
+                "en": "Fictional demonstration summary. Not a real test report.",
+                "zh": "虚构的演示摘要，不是真实测试报告。",
+            },
+            sort_order=210,
+            status="historical",
+            show_on_public=True,
+            number="DEMO-UN-0001",
+            issued_on="2024-06-02",
+            scope={"en": "SH-DEMO-01 only", "zh": "仅 SH-DEMO-01"},
+        ),
+        _cert(
+            "demo-doc-mark",
+            "EU declaration of conformity (demo)",
+            {
+                "en": "Points at the demonstration PDF on this page. Not a granted approval.",
+                "zh": "指向本页的演示 PDF，不是已经授予的批准。",
+            },
+            sort_order=220,
+            status="historical",
+            show_on_public=True,
+            number="DEMO-DOC-0001",
+            issued_on="2024-06-03",
+            scope={"en": "SH-DEMO-01 only", "zh": "仅 SH-DEMO-01"},
+        ),
     ]
 
 
@@ -282,6 +328,13 @@ def _cert(
         "level": level,
         "show_on_public": show_on_public,
     }
+
+
+def _shown(*keys: str) -> dict:
+    flags = blank_show_fields()
+    for key in keys:
+        flags[key] = True
+    return flags
 
 
 def _product_lc() -> dict:
@@ -330,6 +383,23 @@ def _product_lc() -> dict:
             "zh": "GB 31241-2022《便携式电子产品用锂离子电池和电池组安全要求》",
         },
         certification_ids=["separate-collection", "ce", "rohs", "reach"],
+        reveal_cert_ids=["ce", "rohs", "reach"],
+        show_fields=_shown(
+            "nominal_voltage",
+            "charge_voltage",
+            "cutoff_voltage",
+            "max_charge_current",
+            "max_discharge_current",
+            "internal_resistance",
+            "cycle_life",
+            "shipment_voltage",
+            "charge_temperature",
+            "discharge_temperature",
+            "storage_conditions",
+            "safety_notes",
+            "intended_use",
+            "reference_standard",
+        ),
     )
 
 
@@ -371,6 +441,106 @@ def _product_brp() -> dict:
             "rohs",
             "reach",
         ],
+        reveal_cert_ids=["ce", "rohs", "reach", "cb-iec62133", "un38-3", "msds", "drop-1m2", "kc"],
+        show_fields=_shown("nominal_voltage", "dimensions", "appearance"),
+    )
+
+
+def _product_demo(image: str, doc_pdf: str) -> dict:
+    return _product(
+        slug="demo",
+        is_demo=True,
+        model="SH-DEMO-01",
+        category_code="portable",
+        name={"en": "Demonstration portable battery", "zh": "演示用便携式电池"},
+        brand={"en": "SH", "zh": "山河"},
+        place_of_origin={"en": "Shenzhen, China", "zh": "中国深圳"},
+        unit_code="DEMO-LOT-2024-06",
+        made_on="2024-06",
+        plant_name={"en": "Example plant, Shenzhen", "zh": "深圳示例工厂"},
+        weight="48 g",
+        rated_capacity="2000 mAh",
+        typical_capacity="2000 mAh",
+        minimum_capacity="1950 mAh",
+        rated_energy="7.4 Wh",
+        electrochemical_system={"en": "Lithium cobalt oxide / graphite (demo)", "zh": "钴酸锂 / 石墨（演示）"},
+        hazardous_substances={
+            "en": "Electrolyte is flammable. Keep away from heat and flame. Demonstration text only.",
+            "zh": "电解液可燃。远离热源和明火。仅为演示文字。",
+        },
+        extinguishing_agents={"en": "Dry powder or carbon dioxide", "zh": "干粉或二氧化碳"},
+        key_raw_materials={
+            "en": "Cobalt 12%, lithium 3%, copper 8%, aluminium 6%. Demonstration shares.",
+            "zh": "钴 12%，锂 3%，铜 8%，铝 6%。演示占比。",
+        },
+        heavy_metals="cd",
+        mercury_status={"en": "Below threshold", "zh": "低于阈值"},
+        cadmium_status={"en": "Above threshold", "zh": "高于阈值"},
+        lead_status={"en": "Below threshold", "zh": "低于阈值"},
+        nominal_voltage="3.7 V",
+        charge_voltage="4.2 V",
+        cutoff_voltage="3.0 V",
+        max_charge_current="1.0 A",
+        max_discharge_current="2.0 A",
+        internal_resistance="80 mΩ",
+        cycle_life="500 cycles to 80% at 25 °C",
+        dimensions="50 × 34 × 10 mm (L×W×T)",
+        cell_configuration="1S1P",
+        iec_designation="ICP043450",
+        shipment_voltage="3.7 V",
+        charge_temperature={"en": "0 to 45 °C", "zh": "0～45℃"},
+        discharge_temperature={"en": "-20 to 60 °C", "zh": "-20～60℃"},
+        storage_conditions={"en": "-20 to 25 °C, less than 12 months", "zh": "-20～25℃，少于 12 个月"},
+        appearance={"en": "Silver prismatic cell, demonstration drawing", "zh": "银色棱柱电芯，演示插图"},
+        safety_notes={
+            "en": "Do not short-circuit, disassemble, or place in fire. Demonstration wording.",
+            "zh": "不要短路、拆解或投入火中。演示用语。",
+        },
+        intended_use={"en": "Shows every field on the public page. Not a product for sale.", "zh": "用来展示公开页的全部字段，不是在售产品。"},
+        reference_standard={"en": "Demonstration reference, not a granted approval", "zh": "演示用参考，不是已经授予的批准"},
+        image=image,
+        doc_pdf=doc_pdf,
+        doc_number="DEMO-DOC-0001",
+        doc_issued_on="2024-06-03",
+        doc_signatory="Example signatory",
+        doc_languages="EN, ZH",
+        certification_ids=[
+            "separate-collection",
+            "demo-cb",
+            "demo-un38",
+            "demo-doc-mark",
+        ],
+        product_importer={
+            "name": {"en": "Example Importer GmbH", "zh": "Example Importer GmbH"},
+            "address": {"en": "Example Street 1, 10115 Berlin, Germany", "zh": "Example Street 1, 10115 Berlin, Germany"},
+            "email": "importer@example.test",
+        },
+        product_representative={
+            "name": {"en": "Example Authorised Representative GmbH", "zh": "Example Authorised Representative GmbH"},
+            "address": {"en": "Example Allee 2, 10115 Berlin, Germany", "zh": "Example Allee 2, 10115 Berlin, Germany"},
+            "email": "rep@example.test",
+        },
+        show_fields=_shown(
+            "nominal_voltage",
+            "charge_voltage",
+            "cutoff_voltage",
+            "max_charge_current",
+            "max_discharge_current",
+            "internal_resistance",
+            "cycle_life",
+            "dimensions",
+            "cell_configuration",
+            "iec_designation",
+            "shipment_voltage",
+            "charge_temperature",
+            "discharge_temperature",
+            "storage_conditions",
+            "appearance",
+            "safety_notes",
+            "intended_use",
+            "reference_standard",
+            "image",
+        ),
     )
 
 
