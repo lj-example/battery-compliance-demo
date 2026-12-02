@@ -1,49 +1,42 @@
 {% extends "admin/base.html" %}
 {% block content %}
-<div class="card">
-    <div class="row-actions" style="margin-top:0">
-        <a class="btn" href="/admin/products/new">新建产品</a>
-        <form method="post" action="/admin/rebuild">
+<div class="row-actions">
+    <a class="btn" href="/admin/products/new">新建产品</a>
+    <form method="post" action="/admin/rebuild">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="secondary" type="submit">重新生成全部公开页</button>
+    </form>
+</div>
+<p class="hint">每个型号一个固定链接。没填的法规项不会出现在公开页。下架后扫码会看到提示页。</p>
+{% for product in products %}
+<article class="card">
+    <h2>{{ product.model }}</h2>
+    <p><code>/p/{{ product.slug }}/</code>
+        {% if product.published %}<span class="badge on">已发布</span>{% else %}<span class="badge off">已下架</span>{% endif %}
+        {% if gap_counts[product.slug] %}<span class="badge off">法规必填缺 {{ gap_counts[product.slug] }} 项</span>{% endif %}
+    </p>
+    <div class="actions">
+        <a href="/admin/products/{{ product.slug }}/edit">编辑</a>
+        {% if product.published %}
+        <a href="/p/{{ product.slug }}/" target="_blank" rel="noopener">查看公开页</a>
+        <form method="post" action="/admin/products/{{ product.slug }}/unpublish">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button class="secondary" type="submit">重新生成全部公开页</button>
+            <button class="secondary" type="submit">下架</button>
+        </form>
+        {% else %}
+        <form method="post" action="/admin/products/{{ product.slug }}/publish">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">重新发布</button>
+        </form>
+        {% endif %}
+        <a href="/admin/products/{{ product.slug }}/qr.png">二维码 PNG</a>
+        <form method="post" action="/admin/products/{{ product.slug }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="danger" type="submit">删除</button>
         </form>
     </div>
-    <p class="hint">每个型号一个固定链接 <code>/p/&lt;slug&gt;/</code>。没填的法规项不会出现在公开页，列表里会标出还缺多少。下架后扫码会看到提示页。</p>
-    <table>
-        <thead>
-            <tr><th>型号</th><th>链接</th><th>状态</th><th>操作</th></tr>
-        </thead>
-        <tbody>
-        {% for product in products %}
-            <tr>
-                <td>
-                    {{ product.model }}
-                    {% if gap_counts[product.slug] %}<span class="badge off">法规必填缺 {{ gap_counts[product.slug] }} 项</span>{% endif %}
-                </td>
-                <td><code>/p/{{ product.slug }}/</code></td>
-                <td>{% if product.published %}<span class="badge on">已发布</span>{% else %}<span class="badge off">已下架</span>{% endif %}</td>
-                <td class="actions">
-                    <a href="/admin/products/{{ product.slug }}/edit">编辑</a>
-                    {% if product.published %}
-                    <a href="/p/{{ product.slug }}/" target="_blank" rel="noopener">查看</a>
-                    <form method="post" action="/admin/products/{{ product.slug }}/unpublish">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button class="danger" type="submit">下架</button>
-                    </form>
-                    {% else %}
-                    <form method="post" action="/admin/products/{{ product.slug }}/publish">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button type="submit">重新发布</button>
-                    </form>
-                    {% endif %}
-                    <a href="/admin/products/{{ product.slug }}/qr.png">二维码 PNG</a>
-                    <a href="/admin/products/{{ product.slug }}/qr.svg">SVG</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr><td colspan="4">还没有产品。</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</div>
+</article>
+{% else %}
+<p class="card">还没有产品。</p>
+{% endfor %}
 {% endblock %}

@@ -100,6 +100,12 @@ class Store:
             raise ValueError("invalid product slug")
         _atomic_write_text(path, _dump(data))
 
+    def delete_product(self, slug: str) -> None:
+        path = self._product_path(slug)
+        if path is None or not path.is_file():
+            return
+        path.unlink()
+
     def save_upload(self, data: bytes, content_type: str) -> str:
         ext = CONTENT_EXT.get(content_type)
         if not ext:
