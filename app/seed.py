@@ -382,6 +382,9 @@ def _product_lc() -> dict:
             "en": "GB 31241-2022 Lithium ion cells and batteries used in portable electronic equipment — Safety requirements",
             "zh": "GB 31241-2022《便携式电子产品用锂离子电池和电池组安全要求》",
         },
+        unit_code="DEMO-LOT-LC",
+        made_on="2024-01",
+        demo_fields=["unit_code", "made_on"],
         certification_ids=["separate-collection", "ce", "rohs", "reach"],
         reveal_cert_ids=["ce", "rohs", "reach"],
         show_fields=_shown(
@@ -411,6 +414,9 @@ def _product_i9() -> dict:
         model="i9",
         category_code="",
         category_suggested=False,
+        unit_code="DEMO-LOT-I9",
+        made_on="2024-01",
+        demo_fields=["unit_code", "made_on"],
         certification_ids=["separate-collection", "ce", "rohs", "reach"],
     )
 
@@ -443,6 +449,9 @@ def _product_brp() -> dict:
         ],
         reveal_cert_ids=["ce", "rohs", "reach", "cb-iec62133", "un38-3", "msds", "drop-1m2", "kc"],
         show_fields=_shown("nominal_voltage", "dimensions", "appearance"),
+        unit_code="DEMO-LOT-BRP",
+        made_on="2024-01",
+        demo_fields=["unit_code", "made_on"],
     )
 
 
@@ -457,6 +466,7 @@ def _product_demo(image: str, doc_pdf: str) -> dict:
         place_of_origin={"en": "Shenzhen, China", "zh": "中国深圳"},
         unit_code="DEMO-LOT-2024-06",
         made_on="2024-06",
+        demo_fields=["unit_code", "made_on"],
         plant_name={"en": "Example plant, Shenzhen", "zh": "深圳示例工厂"},
         weight="48 g",
         rated_capacity="2000 mAh",

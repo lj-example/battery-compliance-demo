@@ -100,6 +100,12 @@ class Store:
             raise ValueError("invalid product slug")
         _atomic_write_text(path, _dump(data))
 
+    def delete_product(self, slug: str) -> None:
+        path = self._product_path(slug)
+        if path is None or not path.is_file():
+            return
+        path.unlink()
+
     def save_upload(self, data: bytes, content_type: str) -> str:
         ext = CONTENT_EXT.get(content_type)
         if not ext:
@@ -235,6 +241,12 @@ class Store:
         ):
             data[key] = _bilingual(data.get(key))
         data["is_demo"] = bool(data.get("is_demo", False))
+        raw_demo_fields = list(data.get("demo_fields") or [])
+        data["demo_fields"] = []
+        for item in raw_demo_fields:
+            text = str(item)
+            if text in {"unit_code", "made_on"} and text not in data["demo_fields"]:
+                data["demo_fields"].append(text)
         raw_reveal = list(data.get("reveal_cert_ids") or [])
         data["reveal_cert_ids"] = []
         for item in raw_reveal:

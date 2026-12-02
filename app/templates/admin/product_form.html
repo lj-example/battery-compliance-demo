@@ -1,210 +1,155 @@
 {% extends "admin/base.html" %}
 {% block content %}
-<form class="card" method="post" enctype="multipart/form-data" action="{{ action }}">
-    <h1>{{ heading }}</h1>
+<form class="sheet" method="post" enctype="multipart/form-data" action="{{ action }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    {% if product %}
-    <label>链接标识</label>
-    <input type="text" value="{{ product.slug }}" readonly>
-    <p class="hint">链接在创建后固定，已印出的二维码不会失效。</p>
-    {% else %}
-    <label for="slug">链接标识</label>
-    <input id="slug" name="slug" type="text" value="{{ values.slug }}" placeholder="i9" required>
-    <p class="hint">只用小写字母、数字和连字符。公开地址是 /p/链接标识/</p>
-    {% endif %}
-    <label class="check"><input type="checkbox" name="published" value="1" {% if values.published %}checked{% endif %}> 发布到公开页</label>
-    <p class="hint">没填的项目不会出现在公开页。标为「法规必填」的项目填了就会显示。其余项目默认隐藏，要公开时再打开旁边的开关。</p>
-    {% if gaps %}
-    <div class="gap-banner">
-        <strong>法规必填缺 {{ gaps|length }} 项</strong>
-        <ul class="gap-pills">{% for item in gaps %}<li>{{ item }}</li>{% endfor %}</ul>
-    </div>
-    {% endif %}
-    <details class="admin-group" open>
-        <summary>法规必填</summary>
+    <section class="card">
+        <h1>{{ heading }}</h1>
+        {% if product %}
+        <label>链接标识</label>
+        <input type="text" value="{{ product.slug }}" readonly>
+        <p class="hint">链接在创建后固定，已印出的二维码不会失效。</p>
+        <div class="actions">
+            {% if product.published %}<a href="/p/{{ product.slug }}/" target="_blank" rel="noopener">查看公开页</a>{% endif %}
+            <a href="/admin/products/{{ product.slug }}/qr.png">下载二维码 PNG</a>
+        </div>
+        {% else %}
+        <label for="slug">链接标识</label>
+        <input id="slug" name="slug" type="text" value="{{ values.slug }}" placeholder="i9" required>
+        <p class="hint">只用小写字母、数字和连字符。公开地址是 /p/链接标识/</p>
+        {% endif %}
+        <label class="check"><input type="checkbox" name="published" value="1" {% if values.published %}checked{% endif %}> 发布到公开页</label>
+        <label class="check"><input type="checkbox" name="is_demo" value="1" {% if values.is_demo %}checked{% endif %}> 整页演示数据（只用于虚构示例，例如 SH-DEMO-01）</label>
+        <p class="hint">没填的项目不会出现在公开页。法规必填项没有显示开关。其余项目默认隐藏，打开「在公开页显示」才会出现。已过期的证书不会出现。</p>
+        {% if gaps %}
+        <div class="gap-banner">
+            <strong>法规必填缺 {{ gaps|length }} 项</strong>
+            <ul class="gap-pills">{% for item in gaps %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+    </section>
 
-    <div class="grid">
-        <div>
-            <label for="name_zh">产品名称（中文） <span class="req">法规必填</span></label>
-            <input id="name_zh" name="name_zh" type="text" value="{{ values.name_zh }}">
+    <section class="card">
+        <h2>产品识别</h2>
+        <div class="grid">
+            <div>
+                <label for="name_zh">产品名称（中文） <span class="req">法规必填</span></label>
+                <input id="name_zh" name="name_zh" type="text" value="{{ values.name_zh }}">
+            </div>
+            <div>
+                <label for="name_en">产品名称（English）</label>
+                <input id="name_en" name="name_en" type="text" value="{{ values.name_en }}">
+            </div>
         </div>
-        <div>
-            <label for="name_en">产品名称（English）</label>
-            <input id="name_en" name="name_en" type="text" value="{{ values.name_en }}">
+        <div class="grid">
+            <div>
+                <label for="model">型号 <span class="req">法规必填</span></label>
+                <input id="model" name="model" type="text" value="{{ values.model }}" required>
+            </div>
+            <div>
+                <label for="brand_zh">品牌（中文） <span class="req">法规必填</span></label>
+                <input id="brand_zh" name="brand_zh" type="text" value="{{ values.brand_zh }}">
+            </div>
         </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="model">型号 <span class="req">法规必填</span></label>
-            <input id="model" name="model" type="text" value="{{ values.model }}" required>
+        <label for="brand_en">品牌（English）</label>
+        <input id="brand_en" name="brand_en" type="text" value="{{ values.brand_en }}">
+        <label for="category_code">欧盟电池类别 <span class="req">法规必填</span></label>
+        <select id="category_code" name="category_code">
+            <option value="" {% if not values.category_code %}selected{% endif %}>未填写</option>
+            {% for code, label in categories.items() %}
+            <option value="{{ code }}" {% if values.category_code == code %}selected{% endif %}>{{ label.zh }} / {{ label.en }}</option>
+            {% endfor %}
+        </select>
+        <label class="check"><input type="checkbox" name="category_suggested" value="1" {% if values.category_suggested %}checked{% endif %}> 类别为建议值（公开页标注“建议”）</label>
+        <div class="grid">
+            <div>
+                <label for="unit_code">批次或序列号</label>
+                <input id="unit_code" name="unit_code" type="text" value="{{ values.unit_code }}">
+                <label class="check"><input type="checkbox" name="demo_unit_code" value="1" {% if "unit_code" in values.demo_fields %}checked{% endif %}> 这一项是演示数据</label>
+            </div>
+            <div>
+                <label for="made_on">生产年月</label>
+                <input id="made_on" name="made_on" type="text" value="{{ values.made_on }}" placeholder="2024-01">
+                <label class="check"><input type="checkbox" name="demo_made_on" value="1" {% if "made_on" in values.demo_fields %}checked{% endif %}> 这一项是演示数据</label>
+            </div>
         </div>
-        <div>
-            <label for="iec_designation">IEC 标识</label>
-            <input id="iec_designation" name="iec_designation" type="text" value="{{ values.iec_designation }}">
-            <label class="check"><input type="checkbox" name="show_iec_designation" value="1" {% if values.show_fields.iec_designation %}checked{% endif %}> 在公开页显示</label>
+        <p class="hint">生产年月写成 YYYY-MM。勾选演示数据后，公开页只在这一项旁边标注，不会把整页标成演示。</p>
+        <div class="grid">
+            <div>
+                <label for="origin_zh">产地（中文）</label>
+                <textarea id="origin_zh" name="origin_zh">{{ values.origin_zh }}</textarea>
+            </div>
+            <div>
+                <label for="origin_en">产地（English）</label>
+                <textarea id="origin_en" name="origin_en">{{ values.origin_en }}</textarea>
+            </div>
         </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="brand_zh">品牌（中文） <span class="req">法规必填</span></label>
-            <input id="brand_zh" name="brand_zh" type="text" value="{{ values.brand_zh }}">
-        </div>
-        <div>
-            <label for="brand_en">品牌（English）</label>
-            <input id="brand_en" name="brand_en" type="text" value="{{ values.brand_en }}">
-        </div>
-    </div>
-    <label for="category_code">欧盟电池类别 <span class="req">法规必填</span></label>
-    <select id="category_code" name="category_code">
-        <option value="" {% if not values.category_code %}selected{% endif %}>未填写</option>
-        {% for code, label in categories.items() %}
-        <option value="{{ code }}" {% if values.category_code == code %}selected{% endif %}>{{ label.zh }} / {{ label.en }}</option>
-        {% endfor %}
-    </select>
-    <label class="check"><input type="checkbox" name="category_suggested" value="1" {% if values.category_suggested %}checked{% endif %}> 类别为建议值（公开页标注“建议”）</label>
+        <label for="image">产品图片</label>
+        {% if product and product.image %}
+        <p><img class="thumb" src="/admin/uploads/{{ product.image[8:] }}" alt=""></p>
+        <label class="check"><input type="checkbox" name="remove_image" value="1"> 移除现有图片</label>
+        {% endif %}
+        <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
+        <label class="check"><input type="checkbox" name="show_image" value="1" {% if values.show_fields.image %}checked{% endif %}> 在公开页显示产品照片</label>
+    </section>
 
-    <div class="grid">
-        <div>
-            <label for="nominal_voltage">标称电压</label>
-            <input id="nominal_voltage" name="nominal_voltage" type="text" value="{{ values.nominal_voltage }}">
-            <label class="check"><input type="checkbox" name="show_nominal_voltage" value="1" {% if values.show_fields.nominal_voltage %}checked{% endif %}> 在公开页显示</label>
+    <section class="card">
+        <h2>制造商</h2>
+        <p class="hint">名称、地址、邮箱和网站对所有产品共用。生产厂可以按产品填写。制造商使用真实公司信息，不要标成演示数据。</p>
+        <div class="grid">
+            <div>
+                <label for="manufacturer_name_zh">制造商名称（中文） <span class="req">法规必填</span></label>
+                <input id="manufacturer_name_zh" name="manufacturer_name_zh" type="text" value="{{ company.name.zh }}">
+            </div>
+            <div>
+                <label for="manufacturer_name_en">制造商名称（English）</label>
+                <input id="manufacturer_name_en" name="manufacturer_name_en" type="text" value="{{ company.name.en }}">
+            </div>
         </div>
-        <div>
-            <label for="rated_capacity">容量 <span class="req">法规必填</span></label>
-            <input id="rated_capacity" name="rated_capacity" type="text" value="{{ values.rated_capacity }}">
+        <div class="grid">
+            <div>
+                <label for="manufacturer_address_zh">地址（中文） <span class="req">法规必填</span></label>
+                <textarea id="manufacturer_address_zh" name="manufacturer_address_zh">{{ company.address.zh }}</textarea>
+            </div>
+            <div>
+                <label for="manufacturer_address_en">地址（English）</label>
+                <textarea id="manufacturer_address_en" name="manufacturer_address_en">{{ company.address.en }}</textarea>
+            </div>
         </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="rated_energy">额定能量 <span class="req">法规必填</span></label>
-            <input id="rated_energy" name="rated_energy" type="text" value="{{ values.rated_energy }}">
+        <div class="grid">
+            <div>
+                <label for="manufacturer_email">邮箱</label>
+                <input id="manufacturer_email" name="manufacturer_email" type="text" value="{{ company.email }}">
+            </div>
+            <div>
+                <label for="manufacturer_website">网站</label>
+                <input id="manufacturer_website" name="manufacturer_website" type="text" value="{{ company.website }}">
+            </div>
         </div>
-        <div>
-            <label for="weight">重量 <span class="req">法规必填</span></label>
-            <input id="weight" name="weight" type="text" value="{{ values.weight }}" placeholder="例如 109.5 g 或 About 110 g 或 75±1 g">
+        <div class="grid">
+            <div>
+                <label for="plant_name_zh">生产厂（中文）</label>
+                <input id="plant_name_zh" name="plant_name_zh" type="text" value="{{ values.plant_name_zh }}">
+            </div>
+            <div>
+                <label for="plant_name_en">生产厂（English）</label>
+                <input id="plant_name_en" name="plant_name_en" type="text" value="{{ values.plant_name_en }}">
+            </div>
         </div>
-    </div>
-    <label for="dimensions">尺寸（长 × 宽 × 厚）</label>
-    <input id="dimensions" name="dimensions" type="text" value="{{ values.dimensions }}">
-    <label class="check"><input type="checkbox" name="show_dimensions" value="1" {% if values.show_fields.dimensions %}checked{% endif %}> 在公开页显示</label>
+        <p class="hint">标志在<a href="/admin/company">公司信息</a>里上传，全产品共用。</p>
+    </section>
 
-    <div class="grid">
-        <div>
-            <label for="chemistry_zh">电化学体系（中文） <span class="req">法规必填</span></label>
-            <textarea id="chemistry_zh" name="chemistry_zh">{{ values.chemistry_zh }}</textarea>
+    <section class="card">
+        <h2>技术参数</h2>
+        <div class="grid">
+            <div>
+                <label for="weight">重量 <span class="req">法规必填</span></label>
+                <input id="weight" name="weight" type="text" value="{{ values.weight }}" placeholder="例如 109.5 g">
+            </div>
+            <div>
+                <label for="rated_capacity">额定容量 <span class="req">法规必填</span></label>
+                <input id="rated_capacity" name="rated_capacity" type="text" value="{{ values.rated_capacity }}">
+            </div>
         </div>
-        <div>
-            <label for="chemistry_en">电化学体系（English）</label>
-            <textarea id="chemistry_en" name="chemistry_en">{{ values.chemistry_en }}</textarea>
-        </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="appearance_zh">外观（中文）</label>
-            <input id="appearance_zh" name="appearance_zh" type="text" value="{{ values.appearance_zh }}">
-        </div>
-        <div>
-            <label for="appearance_en">外观（English）</label>
-            <input id="appearance_en" name="appearance_en" type="text" value="{{ values.appearance_en }}">
-        </div>
-    </div>
-    <label class="check"><input type="checkbox" name="show_appearance" value="1" {% if values.show_fields.appearance %}checked{% endif %}> 在公开页显示外观</label>
-    <div class="grid">
-        <div>
-            <label for="plant_name_zh">生产厂名称（中文，与制造商不同时填写）</label>
-            <input id="plant_name_zh" name="plant_name_zh" type="text" value="{{ values.plant_name_zh }}">
-        </div>
-        <div>
-            <label for="plant_name_en">生产厂名称（English）</label>
-            <input id="plant_name_en" name="plant_name_en" type="text" value="{{ values.plant_name_en }}">
-        </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="origin_zh">生产厂地址（中文） <span class="req">法规必填</span></label>
-            <textarea id="origin_zh" name="origin_zh">{{ values.origin_zh }}</textarea>
-        </div>
-        <div>
-            <label for="origin_en">生产厂地址（English）</label>
-            <textarea id="origin_en" name="origin_en">{{ values.origin_en }}</textarea>
-        </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="hazard_zh">有害物质（中文） <span class="req">法规必填</span></label>
-            <textarea id="hazard_zh" name="hazard_zh">{{ values.hazard_zh }}</textarea>
-        </div>
-        <div>
-            <label for="hazard_en">有害物质（English）</label>
-            <textarea id="hazard_en" name="hazard_en">{{ values.hazard_en }}</textarea>
-        </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="extinguisher_zh">灭火剂（中文） <span class="req">法规必填</span></label>
-            <textarea id="extinguisher_zh" name="extinguisher_zh">{{ values.extinguisher_zh }}</textarea>
-        </div>
-        <div>
-            <label for="extinguisher_en">灭火剂（English）</label>
-            <textarea id="extinguisher_en" name="extinguisher_en">{{ values.extinguisher_en }}</textarea>
-        </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="materials_zh">关键原材料（中文） <span class="req">法规必填</span></label>
-            <textarea id="materials_zh" name="materials_zh">{{ values.materials_zh }}</textarea>
-        </div>
-        <div>
-            <label for="materials_en">关键原材料（English）</label>
-            <textarea id="materials_en" name="materials_en">{{ values.materials_en }}</textarea>
-        </div>
-    </div>
-    <label for="heavy_metals">镉 / 铅标志（第13条第5款）</label>
-    <select id="heavy_metals" name="heavy_metals">
-        <option value="pending" {% if values.heavy_metals == "pending" %}selected{% endif %}>物质数据尚未填写</option>
-        <option value="below_threshold" {% if values.heavy_metals == "below_threshold" %}selected{% endif %}>低于标注阈值</option>
-        <option value="cd" {% if values.heavy_metals == "cd" %}selected{% endif %}>需标注 Cd</option>
-        <option value="pb" {% if values.heavy_metals == "pb" %}selected{% endif %}>需标注 Pb</option>
-        <option value="cd_and_pb" {% if values.heavy_metals == "cd_and_pb" %}selected{% endif %}>需标注 Cd 和 Pb</option>
-    </select>
-    <p class="hint">没有检测证据时保持第一项。不要把符号当作装饰。</p>
-    <div class="grid">
-        <div>
-            <label for="unit_code">批次或序列号（可留给以后的单件二维码）</label>
-            <input id="unit_code" name="unit_code" type="text" value="{{ values.unit_code }}">
-        </div>
-        <div>
-            <label for="made_on">制造年月</label>
-            <input id="made_on" name="made_on" type="text" value="{{ values.made_on }}">
-        </div>
-    </div>
-    <p class="hint">生产日期只写年份和月份，例如 2026-10。不要写年份加周数。这里如果填写，公开页会把它当作示例，并说明具体以实物标签为准。</p>
-    <label for="test_reports">其他检测报告（每行一条，仅本型号）</label>
-    <textarea id="test_reports" name="test_reports">{{ values.test_reports }}</textarea>
-    <div class="grid">
-        <div>
-            <label for="doc_number">符合性声明编号</label>
-            <input id="doc_number" name="doc_number" type="text" value="{{ values.doc_number }}">
-        </div>
-        <div>
-            <label for="doc_issued_on">符合性声明日期</label>
-            <input id="doc_issued_on" name="doc_issued_on" type="text" value="{{ values.doc_issued_on }}">
-        </div>
-    </div>
-    <div class="grid">
-        <div>
-            <label for="doc_signatory">签署人</label>
-            <input id="doc_signatory" name="doc_signatory" type="text" value="{{ values.doc_signatory }}">
-        </div>
-        <div>
-            <label for="doc_languages">声明语言</label>
-            <input id="doc_languages" name="doc_languages" type="text" value="{{ values.doc_languages }}">
-        </div>
-    </div>
-
-    </details>
-    <details class="admin-group">
-        <summary>可选参数</summary>
         <div class="grid">
             <div>
                 <label for="typical_capacity">典型容量 <span class="req">法规必填</span></label>
@@ -215,57 +160,234 @@
                 <input id="minimum_capacity" name="minimum_capacity" type="text" value="{{ values.minimum_capacity }}">
             </div>
         </div>
-        {% for key, label_zh, label_en in optional_mono if key not in ["nominal_voltage", "dimensions", "iec_designation"] %}
-        <label for="{{ key }}">{{ label_zh }} / {{ label_en }}</label>
+        <label for="rated_energy">能量 <span class="req">法规必填</span></label>
+        <input id="rated_energy" name="rated_energy" type="text" value="{{ values.rated_energy }}">
+        <div class="grid">
+            <div>
+                <label for="chemistry_zh">化学体系（中文） <span class="req">法规必填</span></label>
+                <textarea id="chemistry_zh" name="chemistry_zh">{{ values.chemistry_zh }}</textarea>
+            </div>
+            <div>
+                <label for="chemistry_en">化学体系（English）</label>
+                <textarea id="chemistry_en" name="chemistry_en">{{ values.chemistry_en }}</textarea>
+            </div>
+        </div>
+        {% for key, label_zh, label_en in optional_mono %}
+        <label for="{{ key }}">{{ label_zh }}</label>
         <input id="{{ key }}" name="{{ key }}" type="text" value="{{ values[key] }}">
         <label class="check"><input type="checkbox" name="show_{{ key }}" value="1" {% if values.show_fields[key] %}checked{% endif %}> 在公开页显示</label>
         {% endfor %}
-        {% for key, label_zh, label_en in optional_bi if key != "appearance" %}
+        {% for key, label_zh, label_en in optional_bi if key != "safety_notes" %}
         <div class="grid">
             <div>
                 <label for="{{ key }}_zh">{{ label_zh }}（中文）</label>
                 <textarea id="{{ key }}_zh" name="{{ key }}_zh">{{ values[key ~ "_zh"] }}</textarea>
             </div>
             <div>
-                <label for="{{ key }}_en">{{ label_en }}</label>
+                <label for="{{ key }}_en">{{ label_zh }}（English）</label>
                 <textarea id="{{ key }}_en" name="{{ key }}_en">{{ values[key ~ "_en"] }}</textarea>
             </div>
         </div>
         <label class="check"><input type="checkbox" name="show_{{ key }}" value="1" {% if values.show_fields[key] %}checked{% endif %}> 在公开页显示</label>
         {% endfor %}
-        <label class="check"><input type="checkbox" name="show_image" value="1" {% if values.show_fields.image %}checked{% endif %}> 在公开页显示产品照片</label>
-    </details>
-    <details class="admin-group">
-        <summary>证书与文件</summary>
-    <p class="hint">从认证库勾选。改认证库里的图标或说明后，所有勾选了它的产品页会一起更新。</p>
-    {% for cert in certifications %}
-    <label class="check">
-        <input type="checkbox" name="certification_ids" value="{{ cert.id }}" {% if cert.id in selected_ids %}checked{% endif %}>
-        {{ cert.name }}（{{ "废电池收集图" if cert.placement == "waste_icon" else "认证标志" }}）
-    </label>
-    {% else %}
-    <p class="hint">认证库是空的，可以先去添加。</p>
-    {% endfor %}
+    </section>
 
-    <label for="image">产品图片</label>
-    {% if product and product.image %}
-    <p><img class="thumb" src="/admin/uploads/{{ product.image[8:] }}" alt=""></p>
-    <label class="check"><input type="checkbox" name="remove_image" value="1"> 移除现有图片</label>
-    {% endif %}
-    <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
+    <section class="card">
+        <h2>有害物质与安全</h2>
+        <div class="grid">
+            <div>
+                <label for="hazard_zh">有害物质（中文） <span class="req">法规必填</span></label>
+                <textarea id="hazard_zh" name="hazard_zh">{{ values.hazard_zh }}</textarea>
+            </div>
+            <div>
+                <label for="hazard_en">有害物质（English）</label>
+                <textarea id="hazard_en" name="hazard_en">{{ values.hazard_en }}</textarea>
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="mercury_zh">汞（中文）</label>
+                <input id="mercury_zh" name="mercury_zh" type="text" value="{{ values.mercury_zh }}">
+            </div>
+            <div>
+                <label for="mercury_en">汞（English）</label>
+                <input id="mercury_en" name="mercury_en" type="text" value="{{ values.mercury_en }}">
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="cadmium_zh">镉（中文）</label>
+                <input id="cadmium_zh" name="cadmium_zh" type="text" value="{{ values.cadmium_zh }}">
+            </div>
+            <div>
+                <label for="cadmium_en">镉（English）</label>
+                <input id="cadmium_en" name="cadmium_en" type="text" value="{{ values.cadmium_en }}">
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="lead_zh">铅（中文）</label>
+                <input id="lead_zh" name="lead_zh" type="text" value="{{ values.lead_zh }}">
+            </div>
+            <div>
+                <label for="lead_en">铅（English）</label>
+                <input id="lead_en" name="lead_en" type="text" value="{{ values.lead_en }}">
+            </div>
+        </div>
+        <label for="heavy_metals">镉 / 铅标志（第13条第5款）</label>
+        <select id="heavy_metals" name="heavy_metals">
+            <option value="pending" {% if values.heavy_metals == "pending" %}selected{% endif %}>物质数据尚未填写</option>
+            <option value="below_threshold" {% if values.heavy_metals == "below_threshold" %}selected{% endif %}>低于标注阈值</option>
+            <option value="cd" {% if values.heavy_metals == "cd" %}selected{% endif %}>需标注 Cd</option>
+            <option value="pb" {% if values.heavy_metals == "pb" %}selected{% endif %}>需标注 Pb</option>
+            <option value="cd_and_pb" {% if values.heavy_metals == "cd_and_pb" %}selected{% endif %}>需标注 Cd 和 Pb</option>
+        </select>
+        <p class="hint">没有检测证据时保持第一项。低于阈值时不要显示镉、铅符号。</p>
+        <div class="grid">
+            <div>
+                <label for="extinguisher_zh">灭火剂（中文） <span class="req">法规必填</span></label>
+                <textarea id="extinguisher_zh" name="extinguisher_zh">{{ values.extinguisher_zh }}</textarea>
+            </div>
+            <div>
+                <label for="extinguisher_en">灭火剂（English）</label>
+                <textarea id="extinguisher_en" name="extinguisher_en">{{ values.extinguisher_en }}</textarea>
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="safety_notes_zh">安全警告（中文）</label>
+                <textarea id="safety_notes_zh" name="safety_notes_zh">{{ values.safety_notes_zh }}</textarea>
+            </div>
+            <div>
+                <label for="safety_notes_en">安全警告（English）</label>
+                <textarea id="safety_notes_en" name="safety_notes_en">{{ values.safety_notes_en }}</textarea>
+            </div>
+        </div>
+        <label class="check"><input type="checkbox" name="show_safety_notes" value="1" {% if values.show_fields.safety_notes %}checked{% endif %}> 在公开页显示</label>
+    </section>
 
-    <label for="doc_pdf">本型号欧盟符合性声明 DoC（PDF）</label>
-    <p class="hint">DoC 按型号保存。废电池收集说明在「公司信息」里，全型号共用。认证证书放在认证库条目上。</p>
-    {% if product and product.doc_pdf %}
-    <p><a href="/admin/uploads/{{ product.doc_pdf[8:] }}">当前 DoC</a></p>
-    <label class="check"><input type="checkbox" name="remove_doc" value="1"> 移除现有 DoC</label>
-    {% endif %}
-    <input id="doc_pdf" name="doc_pdf" type="file" accept="application/pdf">
-    </details>
+    <section class="card">
+        <h2>关键原材料</h2>
+        <div class="grid">
+            <div>
+                <label for="materials_zh">关键原材料（中文） <span class="req">法规必填</span></label>
+                <textarea id="materials_zh" name="materials_zh">{{ values.materials_zh }}</textarea>
+            </div>
+            <div>
+                <label for="materials_en">关键原材料（English）</label>
+                <textarea id="materials_en" name="materials_en">{{ values.materials_en }}</textarea>
+            </div>
+        </div>
+    </section>
 
-    <div class="row-actions">
+    <section class="card">
+        <h2>废电池</h2>
+        <p class="hint">公开页的第74条 (a)–(f) 是固定法规文字。打叉垃圾桶来自认证库里标记为「废电池收集图」的条目。已过期的证书不会出现在公开页。</p>
+        <p class="hint"><a href="/admin/certifications">打开认证库</a></p>
+    </section>
+
+    <section class="card">
+        <h2>欧盟符合性声明</h2>
+        <div class="grid">
+            <div>
+                <label for="doc_number">文件编号</label>
+                <input id="doc_number" name="doc_number" type="text" value="{{ values.doc_number }}">
+            </div>
+            <div>
+                <label for="doc_issued_on">签发日期</label>
+                <input id="doc_issued_on" name="doc_issued_on" type="text" value="{{ values.doc_issued_on }}">
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="doc_signatory">签署人</label>
+                <input id="doc_signatory" name="doc_signatory" type="text" value="{{ values.doc_signatory }}">
+            </div>
+            <div>
+                <label for="doc_languages">声明语言</label>
+                <input id="doc_languages" name="doc_languages" type="text" value="{{ values.doc_languages }}">
+            </div>
+        </div>
+        <label for="doc_pdf">符合性声明 PDF <span class="req">法规必填</span></label>
+        {% if product and product.doc_pdf %}
+        <p><a href="/admin/uploads/{{ product.doc_pdf[8:] }}">当前文件</a></p>
+        <label class="check"><input type="checkbox" name="remove_doc" value="1"> 移除现有文件</label>
+        {% endif %}
+        <input id="doc_pdf" name="doc_pdf" type="file" accept="application/pdf">
+    </section>
+
+    <section class="card">
+        <h2>证书与测试报告</h2>
+        <p class="hint">勾选后还要在认证库里打开「在公开页显示」。已过期的证书即使勾选也不会出现。</p>
+        {% for cert in certifications %}
+        <label class="check">
+            <input type="checkbox" name="certification_ids" value="{{ cert.id }}" {% if cert.id in selected_ids %}checked{% endif %}>
+            {{ cert.name }}（{{ "废电池收集图" if cert.placement == "waste_icon" else "认证标志" }}）
+        </label>
+        {% else %}
+        <p class="hint">认证库是空的。</p>
+        {% endfor %}
+        <label for="test_reports">其他检测报告（每行一条）</label>
+        <textarea id="test_reports" name="test_reports">{{ values.test_reports }}</textarea>
+    </section>
+
+    <section class="card">
+        <h2>经济运营者</h2>
+        <p class="hint">这里是本产品单独的进口商和授权代表。留空则使用公司信息里的共用条目。</p>
+        <h3>进口商</h3>
+        <div class="grid">
+            <div>
+                <label for="pi_name_zh">名称（中文）</label>
+                <input id="pi_name_zh" name="pi_name_zh" type="text" value="{{ values.pi_name_zh }}">
+            </div>
+            <div>
+                <label for="pi_name_en">名称（English）</label>
+                <input id="pi_name_en" name="pi_name_en" type="text" value="{{ values.pi_name_en }}">
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="pi_address_zh">地址（中文）</label>
+                <textarea id="pi_address_zh" name="pi_address_zh">{{ values.pi_address_zh }}</textarea>
+            </div>
+            <div>
+                <label for="pi_address_en">地址（English）</label>
+                <textarea id="pi_address_en" name="pi_address_en">{{ values.pi_address_en }}</textarea>
+            </div>
+        </div>
+        <label for="pi_email">邮箱</label>
+        <input id="pi_email" name="pi_email" type="text" value="{{ values.pi_email }}">
+        <h3>授权代表</h3>
+        <div class="grid">
+            <div>
+                <label for="pr_name_zh">名称（中文）</label>
+                <input id="pr_name_zh" name="pr_name_zh" type="text" value="{{ values.pr_name_zh }}">
+            </div>
+            <div>
+                <label for="pr_name_en">名称（English）</label>
+                <input id="pr_name_en" name="pr_name_en" type="text" value="{{ values.pr_name_en }}">
+            </div>
+        </div>
+        <div class="grid">
+            <div>
+                <label for="pr_address_zh">地址（中文）</label>
+                <textarea id="pr_address_zh" name="pr_address_zh">{{ values.pr_address_zh }}</textarea>
+            </div>
+            <div>
+                <label for="pr_address_en">地址（English）</label>
+                <textarea id="pr_address_en" name="pr_address_en">{{ values.pr_address_en }}</textarea>
+            </div>
+        </div>
+        <label for="pr_email">邮箱</label>
+        <input id="pr_email" name="pr_email" type="text" value="{{ values.pr_email }}">
+    </section>
+
+    <div class="row-actions card">
         <button type="submit">保存并重新生成</button>
         <a class="secondary" href="/admin/products">返回</a>
+        {% if product %}
+        <button class="danger" type="submit" formaction="/admin/products/{{ product.slug }}/delete" formnovalidate>删除产品</button>
+        {% endif %}
     </div>
 </form>
 {% endblock %}

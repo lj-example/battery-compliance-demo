@@ -196,4 +196,42 @@ def test_admin_shows_unknown_fields_blank(client, settings):
     public = client.get("/p/i9/").text
     assert "待补充" not in public
     assert "To be provided" not in public
+    assert "DEMO-LOT-I9" in public
+    assert public.count('class="field-demo"') == 2
     assert "法规必填缺" in page
+
+
+def test_clearing_demo_flag_hides_the_label_and_delete_removes_the_page(client):
+    login(client)
+    editor = client.get("/admin/products/i9/edit").text
+    for heading in ("产品识别", "制造商", "技术参数", "有害物质与安全", "关键原材料", "废电池", "欧盟符合性声明", "证书与测试报告", "经济运营者"):
+        assert heading in editor
+    form = replace_fields(form_pairs(editor))
+    form.pop("demo_unit_code", None)
+    form.pop("demo_made_on", None)
+    saved = client.post("/admin/products/i9", data=form, follow_redirects=False)
+    assert saved.status_code == 303
+    public = client.get("/p/i9/").text
+    assert "DEMO-LOT-I9" in public
+    assert "2024-01" in public
+    assert 'class="field-demo"' not in public
+    assert "深圳市山河能源科技有限公司" in public
+
+    created = client.post(
+        "/admin/products",
+        data={
+            "csrf_token": csrf(client.get("/admin/products/new").text),
+            "slug": "temp-del",
+            "published": "1",
+            "model": "TEMP-DEL",
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    deleted = client.post(
+        "/admin/products/temp-del/delete",
+        data={"csrf_token": csrf(client.get("/admin/products").text)},
+        follow_redirects=False,
+    )
+    assert deleted.status_code == 303
+    assert client.get("/p/temp-del/").status_code == 404

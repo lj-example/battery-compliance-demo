@@ -114,8 +114,12 @@ def test_seed_company_and_known_product_facts(settings, client):
     assert i9["name"] == {"en": "Lithium-ion battery pack", "zh": "锂离子电池组"}
     assert i9["brand"] == {"en": "山河", "zh": "山河"}
     assert i9["certification_ids"] == ["separate-collection", "ce", "rohs", "reach"]
-    for key in ("nominal_voltage", "rated_capacity", "rated_energy", "weight", "dimensions", "unit_code", "made_on", "doc_number"):
+    for key in ("nominal_voltage", "rated_capacity", "rated_energy", "weight", "dimensions", "doc_number"):
         assert i9[key] == ""
+    assert i9["unit_code"] == "DEMO-LOT-I9"
+    assert i9["made_on"] == "2024-01"
+    assert i9["demo_fields"] == ["unit_code", "made_on"]
+    assert i9.get("is_demo", False) is False
     assert i9["test_reports"] == []
     assert i9["heavy_metals"] == "pending"
     assert i9["category_code"] == ""
@@ -301,5 +305,13 @@ def test_demo_product_shows_fictional_full_page(client):
     assert "JPTUV-113635" not in page
     assert "NCT20034228" not in page
     assert "Example Importer GmbH" not in client.get("/p/i9/").text
-    assert "Demo data" not in client.get("/p/lc-p5309/").text
-    assert "演示数据" not in client.get("/p/brp-37-7000/?lang=zh").text
+    for slug, lot in (("i9", "DEMO-LOT-I9"), ("lc-p5309", "DEMO-LOT-LC"), ("brp-37-7000", "DEMO-LOT-BRP")):
+        body = client.get(f"/p/{slug}/").text
+        assert lot in body
+        assert "2024-01" in body
+        assert body.count('class="field-demo"') == 2
+        assert 'class="note"' in body
+        assert not re.search(r'<p class="note">\s*<span data-lang="en">Demo data</span>', body)
+        assert "深圳市山河能源科技有限公司" in body
+        manufacturer = body.split('data-section="manufacturer"', 1)[1].split("</section>", 1)[0]
+        assert "field-demo" not in manufacturer

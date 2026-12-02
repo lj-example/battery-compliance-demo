@@ -480,6 +480,7 @@ def product_new(request: Request):
         heading="新建产品",
         action="/admin/products",
         product=None,
+        company=store.load_company() or _blank_company(),
         values=_product_values(None),
         certifications=store.list_certifications(),
         categories=CATEGORIES,
@@ -510,6 +511,7 @@ def product_edit(slug: str, request: Request):
         heading="编辑产品",
         action=f"/admin/products/{product['slug']}",
         product=product,
+        company=store.load_company() or _blank_company(),
         values=_product_values(product),
         certifications=store.list_certifications(),
         categories=CATEGORIES,
@@ -551,6 +553,25 @@ async def _set_published(request: Request, slug: str, published: bool):
     build_site(request.app.state.settings)
     message = "已重新发布，公开页已生成。" if published else "已下架。公开页已移除，扫码会看到提示。"
     return redirect(request, "/admin/products", message)
+
+
+@admin_router.post("/products/{slug}/delete")
+async def product_delete(slug: str, request: Request):
+    require_admin(request)
+    form = await request.form()
+    if not csrf_ok(request, str(form.get("csrf_token") or "")):
+        return redirect(request, "/admin/products", "表单已过期，请刷新后重试。")
+    store = _store(request)
+    product = store.get_product(slug)
+    if product is None:
+        return redirect(request, "/admin/products", "未找到该产品。")
+    uploads = [product.get("image") or "", product.get("doc_pdf") or ""]
+    store.delete_product(slug)
+    for previous in uploads:
+        if previous:
+            store.drop_upload_if_unused(previous)
+    build_site(request.app.state.settings)
+    return redirect(request, "/admin/products", "产品已删除，公开页已重新生成。")
 
 
 @admin_router.get("/products/{slug}/qr.png")
@@ -664,19 +685,39 @@ async def _save_product(request: Request, slug: str | None):
             "image": image,
             "doc_pdf": doc_pdf,
             "certification_ids": selected,
+            "is_demo": values["is_demo"],
+            "demo_fields": values["demo_fields"],
+            "mercury_status": _pair(values["mercury_en"], values["mercury_zh"]),
+            "cadmium_status": _pair(values["cadmium_en"], values["cadmium_zh"]),
+            "lead_status": _pair(values["lead_en"], values["lead_zh"]),
+            "product_importer": {
+                "name": _pair(values["pi_name_en"], values["pi_name_zh"]),
+                "address": _pair(values["pi_address_en"], values["pi_address_zh"]),
+                "email": clean_email(values["pi_email"]),
+            },
+            "product_representative": {
+                "name": _pair(values["pr_name_en"], values["pr_name_zh"]),
+                "address": _pair(values["pr_address_en"], values["pr_address_zh"]),
+                "email": clean_email(values["pr_email"]),
+            },
         }
         if current:
-            for key in (
-                "is_demo",
-                "reveal_cert_ids",
-                "mercury_status",
-                "cadmium_status",
-                "lead_status",
-                "product_importer",
-                "product_representative",
-            ):
+            for key in ("reveal_cert_ids",):
                 if key in current:
                     data[key] = current[key]
+        if "manufacturer_name_zh" in form or "manufacturer_name_en" in form:
+            company = store.load_company() or _blank_company()
+            company["name"] = _pair(
+                clean_text(form.get("manufacturer_name_en"), 200),
+                clean_text(form.get("manufacturer_name_zh"), 200),
+            )
+            company["address"] = {
+                "en": clean_text(form.get("manufacturer_address_en"), 500),
+                "zh": clean_text(form.get("manufacturer_address_zh"), 500),
+            }
+            company["email"] = clean_email(form.get("manufacturer_email"))
+            company["website"] = clean_url(form.get("manufacturer_website"))
+            store.save_company(company)
         store.save_product(data)
         if current:
             for previous in (current.get("image") or "", current.get("doc_pdf") or ""):
@@ -757,6 +798,24 @@ def _product_values(product: dict | None) -> dict:
             "doc_issued_on": "",
             "doc_signatory": "",
             "doc_languages": "",
+            "is_demo": False,
+            "demo_fields": [],
+            "mercury_en": "",
+            "mercury_zh": "",
+            "cadmium_en": "",
+            "cadmium_zh": "",
+            "lead_en": "",
+            "lead_zh": "",
+            "pi_name_en": "",
+            "pi_name_zh": "",
+            "pi_address_en": "",
+            "pi_address_zh": "",
+            "pi_email": "",
+            "pr_name_en": "",
+            "pr_name_zh": "",
+            "pr_address_en": "",
+            "pr_address_zh": "",
+            "pr_email": "",
         }
         blank.update(_optional_form_defaults())
         return blank
@@ -796,6 +855,24 @@ def _product_values(product: dict | None) -> dict:
         "doc_issued_on": product.get("doc_issued_on") or "",
         "doc_signatory": product.get("doc_signatory") or "",
         "doc_languages": product.get("doc_languages") or "",
+        "is_demo": bool(product.get("is_demo")),
+        "demo_fields": list(product.get("demo_fields") or []),
+        "mercury_en": (product.get("mercury_status") or {}).get("en") or "",
+        "mercury_zh": (product.get("mercury_status") or {}).get("zh") or "",
+        "cadmium_en": (product.get("cadmium_status") or {}).get("en") or "",
+        "cadmium_zh": (product.get("cadmium_status") or {}).get("zh") or "",
+        "lead_en": (product.get("lead_status") or {}).get("en") or "",
+        "lead_zh": (product.get("lead_status") or {}).get("zh") or "",
+        "pi_name_en": (product.get("product_importer") or {}).get("name", {}).get("en") or "",
+        "pi_name_zh": (product.get("product_importer") or {}).get("name", {}).get("zh") or "",
+        "pi_address_en": (product.get("product_importer") or {}).get("address", {}).get("en") or "",
+        "pi_address_zh": (product.get("product_importer") or {}).get("address", {}).get("zh") or "",
+        "pi_email": (product.get("product_importer") or {}).get("email") or "",
+        "pr_name_en": (product.get("product_representative") or {}).get("name", {}).get("en") or "",
+        "pr_name_zh": (product.get("product_representative") or {}).get("name", {}).get("zh") or "",
+        "pr_address_en": (product.get("product_representative") or {}).get("address", {}).get("en") or "",
+        "pr_address_zh": (product.get("product_representative") or {}).get("address", {}).get("zh") or "",
+        "pr_email": (product.get("product_representative") or {}).get("email") or "",
     }
     loaded.update(_optional_form_from_product(product))
     return loaded
@@ -841,6 +918,28 @@ def _product_values_from_form(form, current: dict | None) -> dict:
             "doc_issued_on": clean_text(form.get("doc_issued_on"), 40),
             "doc_signatory": clean_text(form.get("doc_signatory"), 200),
             "doc_languages": clean_text(form.get("doc_languages"), 200),
+            "is_demo": checked(form, "is_demo"),
+            "demo_fields": [
+                key
+                for key, flag in (("unit_code", "demo_unit_code"), ("made_on", "demo_made_on"))
+                if checked(form, flag)
+            ],
+            "mercury_en": clean_text(form.get("mercury_en"), 200),
+            "mercury_zh": clean_text(form.get("mercury_zh"), 200),
+            "cadmium_en": clean_text(form.get("cadmium_en"), 200),
+            "cadmium_zh": clean_text(form.get("cadmium_zh"), 200),
+            "lead_en": clean_text(form.get("lead_en"), 200),
+            "lead_zh": clean_text(form.get("lead_zh"), 200),
+            "pi_name_en": clean_text(form.get("pi_name_en"), 200),
+            "pi_name_zh": clean_text(form.get("pi_name_zh"), 200),
+            "pi_address_en": clean_text(form.get("pi_address_en"), 500),
+            "pi_address_zh": clean_text(form.get("pi_address_zh"), 500),
+            "pi_email": clean_text(form.get("pi_email"), 200),
+            "pr_name_en": clean_text(form.get("pr_name_en"), 200),
+            "pr_name_zh": clean_text(form.get("pr_name_zh"), 200),
+            "pr_address_en": clean_text(form.get("pr_address_en"), 500),
+            "pr_address_zh": clean_text(form.get("pr_address_zh"), 500),
+            "pr_email": clean_text(form.get("pr_email"), 200),
         }
     )
     for key, _zh, _en in OPTIONAL_MONO:
@@ -872,6 +971,7 @@ def _product_error(request, store, current, values, selected, message, status_co
         heading="编辑产品" if current else "新建产品",
         action=f"/admin/products/{current['slug']}" if current else "/admin/products",
         product=current,
+        company=store.load_company() or _blank_company(),
         values=values,
         certifications=store.list_certifications(),
         categories=CATEGORIES,
